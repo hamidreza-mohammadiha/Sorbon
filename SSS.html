@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد ارزیابی عملکرد ۲۰۲۶ — Evaluation-2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* CDN fallback loader for Chart.js */
+window.ensureChart = function(cb){
+  if (window.Chart) return cb();
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.onload = function(){ cb(); };
+  s.onerror = function(){
+    var s2 = document.createElement('script');
+    s2.src = 'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js';
+    s2.onload = function(){ cb(); };
+    s2.onerror = function(){ cb(); };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#eef2f7; --card:#fff; --line:#e2e8f0; --ink:#0f172a; --muted:#64748b;
+  --brand:#0f766e; --brand2:#0d9488; --accent:#4338ca;
+  --ok:#059669; --warn:#d97706; --bad:#dc2626; --info:#0284c7;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 10px 28px -16px rgba(15,23,42,.28);
+  --r:14px;
+}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Vazirmatn,Tahoma,system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1560px;margin:0 auto;padding:16px 18px 60px}
+
+/* ---------- topbar ---------- */
+.topbar{background:linear-gradient(120deg,#0f172a 0%,#134e4a 55%,#0f766e 100%);
+  color:#e6fffb;padding:16px 22px;border-radius:var(--r);display:flex;
+  align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  box-shadow:var(--shadow);margin-bottom:16px}
+.topbar h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+.topbar p{margin:2px 0 0;font-size:12px;color:#a7f3d0}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(255,255,255,.12);font-size:22px;border:1px solid rgba(255,255,255,.18)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#e6fffb;
+  padding:8px 14px;border-radius:10px;font-family:inherit;font-size:12.5px;cursor:pointer;
+  transition:.15s;font-weight:500}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.solid{background:#0d9488;border-color:#0d9488;color:#fff}
+
+/* ---------- mode toggle ---------- */
+.modes{display:flex;gap:6px;margin-bottom:16px;background:#fff;padding:6px;
+  border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow);width:fit-content}
+.mode-btn{border:none;background:transparent;padding:9px 22px;border-radius:9px;
+  font-family:inherit;font-size:13px;cursor:pointer;color:#64748b;font-weight:600;
+  transition:.15s;display:flex;align-items:center;gap:6px}
+.mode-btn:hover{background:#f1f5f9;color:#334155}
+.mode-btn.active{background:var(--brand2);color:#fff;box-shadow:0 2px 8px rgba(13,148,136,.3)}
+.mode-panel{display:none}
+.mode-panel.active{display:block}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fbfdff,#f8fafc)}
+.card-h h2{margin:0;font-size:13.5px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px}
+.card-h h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--brand2)}
+.card-h .hint{font-size:11.5px;color:var(--muted)}
+.card-b{padding:14px 16px}
+
+/* ---------- filters ---------- */
+.filters{display:flex;flex-direction:column;gap:12px}
+.frow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.field label{font-size:11.5px;color:var(--muted);font-weight:500}
+input[type=text],input[type=number],select{font-family:inherit;font-size:12.5px;padding:7px 10px;
+  border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(13,148,136,.13)}
+select{cursor:pointer;min-width:130px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
+  font-size:12px;cursor:pointer;transition:.15s;color:#475569;user-select:none;font-family:inherit}
+.chip:hover{border-color:#99f6e4;background:#f0fdfa}
+.chip.on{background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:600}
+.chip.mini{padding:3px 9px;font-size:11px}
+
+.ms{position:relative}
+.ms-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;
+  font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--ink);min-width:150px;text-align:right}
+.ms-btn:hover{border-color:#99f6e4}
+.ms-btn .cnt{background:#ccfbf1;color:#0f766e;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.ms-panel{display:none;position:absolute;z-index:50;top:calc(100% + 6px);right:0;width:260px;
+  background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(15,23,42,.28);
+  padding:8px}
+.ms.open .ms-panel{display:block}
+.ms-search{width:100%;margin-bottom:6px}
+.ms-actions{display:flex;gap:10px;padding:2px 4px 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.ms-actions a{font-size:11.5px;color:var(--brand2);cursor:pointer;font-weight:600}
+.ms-list{max-height:230px;overflow:auto}
+.ms-item{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.ms-item:hover{background:#f0fdfa}
+.ms-item input{accent-color:var(--brand2);cursor:pointer}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--brand2)}
+.kpi.k2::after{background:var(--accent)} .kpi.k3::after{background:var(--info)}
+.kpi.k4::after{background:var(--ok)} .kpi.k5::after{background:var(--warn)} .kpi.k6::after{background:#db2777}
+.kpi .lab{font-size:11.5px;color:var(--muted);margin-bottom:3px}
+.kpi .val{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ---------- charts ---------- */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.chart-box{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:12px 14px;display:flex;flex-direction:column}
+.chart-box h3{margin:0 0 8px;font-size:12.5px;font-weight:700;color:#334155;display:flex;
+  align-items:center;justify-content:space-between;gap:8px}
+.chart-box h3 span{font-size:11px;font-weight:400;color:var(--muted)}
+.chart-body{position:relative;height:270px;width:100%}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow:auto;max-height:600px;border:1px solid var(--line);border-radius:10px}
+.grid-table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+.grid-table th,.grid-table td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);
+  padding:7px 10px;text-align:right;white-space:nowrap}
+.grid-table th:last-child,.grid-table td:last-child{border-left:none}
+.grid-table thead th{background:#f1f5f9;font-weight:700;position:sticky;top:0;z-index:3;
+  cursor:pointer;user-select:none;color:#334155;font-size:12px}
+.grid-table thead th:hover{background:#e2e8f0}
+.grid-table thead th.sorted{color:var(--brand);background:#ccfbf1}
+.grid-table tbody tr:nth-child(even){background:#fbfdff}
+.grid-table tbody tr:hover{background:#eff6ff}
+.grid-table tbody td.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+.grid-table tfoot th,.grid-table tfoot td{position:sticky;bottom:0;background:#f0fdfa;font-weight:700;border-top:2px solid #99f6e4}
+.grid-table tbody th{position:sticky;inset-inline-start:0;background:#f8fafc;z-index:2;font-weight:600}
+
+.badge{display:inline-block;min-width:30px;text-align:center;padding:1px 8px;border-radius:999px;
+  font-size:11.5px;font-weight:700;color:#fff;direction:ltr}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11px;background:#f1f5f9;color:#475569}
+
+.pager{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 2px 0;flex-wrap:wrap}
+.pager .info{font-size:12px;color:var(--muted)}
+.pager .btns{display:flex;gap:5px}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;
+  font-family:inherit;font-size:12px;cursor:pointer;color:#334155}
+.pager button:hover:not(:disabled){background:#f0fdfa;border-color:#99f6e4}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+.pager button.on{background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:700}
+
+.note{font-size:11.5px;color:var(--muted);padding:8px 16px;border-top:1px dashed var(--line);background:#fbfdff}
+.empty{padding:34px;text-align:center;color:var(--muted);font-size:13px}
+.chart-error{padding:40px;text-align:center;color:#dc2626;font-size:12px;line-height:1.8}
+@media (max-width:640px){.charts{grid-template-columns:1fr}.topbar h1{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ TOPBAR ============ -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">📊</div>
+      <div>
+        <h1>داشبورد ارزیابی عملکرد ۲۰۲۶</h1>
+        <p>نمونه اولیه تعاملی — برش، چرخش (Pivot) و مصورسازی داده‌های Evaluation-2026</p>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="btn solid" for="fileInput">📁 بارگذاری فایل (xlsx/csv)</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+      <button class="btn" id="btnCsv">⬇ خروجی CSV</button>
+      <button class="btn" id="btnReset">↺ بازنشانی</button>
+    </div>
+  </div>
+
+  <!-- ============ MODE TOGGLE ============ -->
+  <div class="modes">
+    <button class="mode-btn active" data-mode="score">📊 حالت امتیاز</button>
+    <button class="mode-btn" data-mode="revenue">💰 حالت درآمد</button>
+  </div>
+
+  <!-- ============ FILTERS ============ -->
+  <div class="card">
+    <div class="card-h">
+      <h2>فیلترها</h2>
+      <span class="hint" id="srcNote">داده نمونه (۱۰۴ رکورد از فایل Evaluation-2026)</span>
+    </div>
+    <div class="card-b filters">
+      <div class="frow">
+        <div class="field" style="flex:1;min-width:280px">
+          <label>ماه (YearMonth)</label>
+          <div class="chips" id="monthChips"></div>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>شعبه</label>
+          <div class="ms" id="msBranch">
+            <button class="ms-btn"><span>همه شعبه‌ها</span><span class="cnt">0</span></button>
+            <div class="ms-panel">
+              <input class="ms-search" type="text" placeholder="جستجوی شعبه…">
+              <div class="ms-actions"><a data-all>همه</a><a data-none>هیچ</a></div>
+              <div class="ms-list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>نقش</label>
+          <div class="ms" id="msRole">
+            <button class="ms-btn"><span>همه نقش‌ها</span><span class="cnt">0</span></button>
+            <div class="ms-panel">
+              <input class="ms-search" type="text" placeholder="جستجوی نقش…">
+              <div class="ms-actions"><a data-all>همه</a><a data-none>هیچ</a></div>
+              <div class="ms-list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="min-width:200px">
+          <label>جستجو (نام / کد پرسنلی / شعبه)</label>
+          <input type="text" id="qInput" placeholder="مثلاً: مجتبی باقری یا 172001">
+        </div>
+        <div class="field" style="min-width:120px">
+          <label>محدوده رتبه</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="number" id="rankMin" value="1" min="1" style="width:74px">
+            <span style="color:var(--muted)">تا</span>
+            <input type="number" id="rankMax" value="999" min="1" style="width:74px">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ KPIs ============ -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- ============ SCORE MODE ============ -->
+  <div id="modeScore" class="mode-panel active">
+    <div class="charts">
+      <div class="chart-box">
+        <h3>روند امتیاز میانگین شعب در زمان <span>هر خط = یک شعبه | محور Y مخصوص شعبه</span></h3>
+        <div class="chart-body"><canvas id="chBranchScore"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>روند امتیاز بازیکنان در زمان <span>هر خط = یک بازیکن | محور Y مخصوص بازیکن</span></h3>
+        <div class="chart-body"><canvas id="chPlayerScore"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>پراکندگی درآمد × امتیاز نهایی <span>رنگ = رتبه</span></h3>
+        <div class="chart-body"><canvas id="chScatter"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>توزیع امتیاز نهایی <span>هیستوگرام</span></h3>
+        <div class="chart-body"><canvas id="chHist"></canvas></div>
+      </div>
+      <div class="chart-box" style="grid-column:1/-1">
+        <h3>میانگین رتبه در هر ماه <span>بالاتر = رتبه بهتر</span></h3>
+        <div class="chart-body"><canvas id="chRank"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ REVENUE MODE ============ -->
+  <div id="modeRevenue" class="mode-panel">
+    <div class="charts">
+      <div class="chart-box">
+        <h3>روند درآمد ماهانه <span>میله = درآمد | خط = تعداد رکورد</span></h3>
+        <div class="chart-body"><canvas id="chRevTrend"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>درآمد به تفکیک شعبه <span>کلیک روی میله = فیلتر همان شعبه</span></h3>
+        <div class="chart-body"><canvas id="chRevBranch"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>سهم درآمد شعب <span>۸ شعبه برتر + سایر</span></h3>
+        <div class="chart-body"><canvas id="chRevShare"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>درآمد شعبه در طول زمان <span>میله‌های انباشته — ۸ شعبه برتر</span></h3>
+        <div class="chart-body"><canvas id="chRevMonthBranch"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PIVOT ============ -->
+  <div class="card">
+    <div class="card-h">
+      <h2>جدول چرخشی (Pivot)</h2>
+      <span class="hint">سطر × ستون × سنجه × تجمیع</span>
+    </div>
+    <div class="card-b">
+      <div class="frow" style="margin-bottom:12px">
+        <div class="field"><label>سطرها</label>
+          <select id="pivotRow">
+            <option value="branch">شعبه</option>
+            <option value="month">ماه</option>
+            <option value="player">بازیکن</option>
+            <option value="role">نقش</option>
+            <option value="personnel">کد پرسنلی</option>
+          </select>
+        </div>
+        <div class="field"><label>ستون‌ها</label>
+          <select id="pivotCol">
+            <option value="none">بدون ستون</option>
+            <option value="month">ماه</option>
+            <option value="branch">شعبه</option>
+            <option value="role">نقش</option>
+          </select>
+        </div>
+        <div class="field"><label>سنجه</label>
+          <select id="pivotMeasure">
+            <option value="revenue">درآمد</option>
+            <option value="score">امتیاز نهایی</option>
+            <option value="count">تعداد رکورد</option>
+          </select>
+        </div>
+        <div class="field"><label>تجمیع</label>
+          <select id="pivotAgg">
+            <option value="sum">جمع</option>
+            <option value="avg">میانگین</option>
+            <option value="count">تعداد</option>
+            <option value="min">کمینه</option>
+            <option value="max">بیشینه</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" id="pivotWrap"></div>
+    </div>
+  </div>
+
+  <!-- ============ TABLE ============ -->
+  <div class="card">
+    <div class="card-h">
+      <h2>داده‌های تفصیلی</h2>
+      <span class="hint">برای مرتب‌سازی روی سرستون‌ها کلیک کنید</span>
+    </div>
+    <div class="card-b">
+      <div class="table-wrap" id="tableWrap"></div>
+      <div class="pager" id="pager"></div>
+    </div>
+    <div class="note">
+      💡 ستون «رتبه» رنگ‌بندی درصدی دارد: <b style="color:#059669">سبز</b> = ۱۰٪ برتر،
+      <b style="color:#0d9488">فیروزه‌ای</b> = ۳۰٪ برتر، <b style="color:#d97706">نارنجی</b> = میانه،
+      <b style="color:#dc2626">قرمز</b> = ۴۰٪ پایین.
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   1) DATA
+   ========================================================= */
+const RAW = `
+2026-01,SR-131998,131998,جواد باقری,SR,Tehran,19298580130,1.0346112748,14
+2026-01,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,42631155920,1.0322031767,19
+2026-01,SR-172001,172001,مجتبی باقری,SR,Tehran,95538786001,1.0576290248,4
+2026-01,SR-176140,176140,مهدی جانی,SR,Tehran,92274409882,1.0399285525,10
+2026-02,SR-214441,214441,اشکان براتی,SR,Tehran,8999817057,1.0152703143,57
+2026-02,SR-131998,131998,جواد باقری,SR,Tehran,16504174611,1.0291777867,29
+2026-02,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,36585475737,1.0286832895,30
+2026-02,SR-172001,172001,مجتبی باقری,SR,Tehran,67721151050,1.0358684673,14
+2026-02,SR-176140,176140,مهدی جانی,SR,Tehran,81838312378,1.0408279748,9
+2026-03,SR-214441,214441,اشکان براتی,SR,Tehran,7904448895,1.0109984434,62
+2026-03,SR-131998,131998,جواد باقری,SR,Tehran,14217333296,1.0273068811,25
+2026-03,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,26667395019,1.0225629035,42
+2026-03,SR-172001,172001,مجتبی باقری,SR,Tehran,58406201184,1.0252071676,31
+2026-03,SR-176140,176140,مهدی جانی,SR,Tehran,44336955350,1.0194859673,51
+2026-04,SR-214441,214441,اشکان براتی,SR,Tehran,44815916994,1.0235326075,47
+2026-04,SR-131998,131998,جواد باقری,SR,Tehran,23796415499,1.0331732311,19
+2026-04,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,110903185009,1.0395165703,9
+2026-04,SR-172001,172001,مجتبی باقری,SR,Tehran,98488447981,1.0457476504,3
+2026-04,SR-176140,176140,مهدی جانی,SR,Tehran,170671397752,1.045598529,4
+2026-05,SR-214441,214441,اشکان براتی,SR,Tehran,69414546327,1.093624411,1
+2026-05,SR-131998,131998,جواد باقری,SR,Tehran,34625653449,1.0193969337,31
+2026-05,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,112283460739,1.0260682049,20
+2026-05,SR-172001,172001,مجتبی باقری,SR,Tehran,159006248290,1.0405658008,4
+2026-05,SR-176140,176140,مهدی جانی,SR,Tehran,166809487400,1.0287816404,17
+2026-06,SR-214441,214441,اشکان براتی,SR,Tehran,42670213502,1.0212633232,45
+2026-06,SR-131998,131998,جواد باقری,SR,Tehran,35912512079,1.0306316586,22
+2026-06,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,105003871856,1.115713126,1
+2026-06,SR-172001,172001,مجتبی باقری,SR,Tehran,95203025325,1.0403711687,9
+2026-06,SR-176140,176140,مهدی جانی,SR,Tehran,111067376420,1.0359265709,15
+2026-07,SR-214441,214441,اشکان براتی,SR,Tehran,45709167483,1.0218163784,43
+2026-07,SR-131998,131998,جواد باقری,SR,Tehran,39798591719,1.0355903458,12
+2026-07,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,130391590129,1.0362673875,8
+2026-07,SR-172001,172001,مجتبی باقری,SR,Tehran,99960336696,1.0413517266,5
+2026-07,SR-176140,176140,مهدی جانی,SR,Tehran,134900982549,1.0361957862,10
+2026-08,SR-214441,214441,اشکان براتی,SR,Tehran,51910278335,1.0189941611,52
+2026-08,SR-131998,131998,جواد باقری,SR,Tehran,45541176382,1.0364963132,12
+2026-08,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,230601136041,1.0832213302,1
+2026-08,SR-172001,172001,مجتبی باقری,SR,Tehran,151472711185,1.0417570947,6
+2026-08,SR-176140,176140,مهدی جانی,SR,Tehran,177943483979,1.034294799,16
+2026-09,SR-214441,214441,اشکان براتی,SR,Tehran,104072872029,1.0218392107,46
+2026-09,SR-131998,131998,جواد باقری,SR,Tehran,49773466702,1.0272819028,22
+2026-09,SR-213264,213264,حمیدرضا احمدنیا,SR,Tehran,262610225748,1.0498838508,3
+2026-09,SR-172001,172001,مجتبی باقری,SR,Tehran,188352044491,1.0301711849,16
+2026-09,SR-176140,176140,مهدی جانی,SR,Tehran,246184221545,1.0382340492,7
+2026-05,SR-136378,136378,ایمان سماله,SR,Ahwaz,124401310772,1.0376619599,8
+2026-05,SR-172945,172945,بهزاد سعیدی,SR,Ahwaz,36754254672,1.0135994834,54
+2026-05,SR-181823,181823,جواد حسيني زاده,SR,Ahwaz,47544310256,1.0157034443,44
+2026-05,SR-215236,215236,عماد شافعي,SR,Ahwaz,16801846406,1.008648481,65
+2026-05,SR-213069,213069,محمد حسین سیاحی,SR,Ahwaz,4155685696,1.0073147666,67
+2026-05,SR-119664,119664,میثم یونسی,SR,Ahwaz,71343452460,1.0262776991,19
+2026-05,SR-109321,109321,بهمن نیکزاد,SR,Amol,68069059175,1.0520660732,2
+2026-05,SR-211512,211512,حسين گلي,SR,Amol,33713819750,1.0145343014,50
+2026-05,SR-171653,171653,مجيد درگاهي,SR,Arak,102941978839,1.0304795396,12
+2026-05,SR-212440,212440,فرشید نوراللهی,SR,Bandarabbas,38819788253,1.0176034596,36
+2026-05,SR-152020,152020,محمد مهدی نجفی نژاد,SR,Bandarabbas,64335596309,1.0230180725,23
+2026-05,SR-155311,155311,مهدی پژوم,SR,Bandarabbas,98097855870,1.0312233908,11
+2026-05,SR-167575,167575,مرتضي مالکي,SR,Birjand,100703375204,1.0151170252,46
+2026-05,SR-183846,183846,محمد يغمايي,SR,Bojnourd,90928569954,1.0204445349,29
+2026-05,SR-167511,167511,پردیس احمدی,SR,Gorgan,49147677058,1.0140721169,52
+2026-05,SR-178958,178958,جواد بامری,SR,Gorgan,34831724902,1.0108907848,57
+2026-05,SR-144639,144639,سيد صمد ميرحسيني,SR,Gorgan,17324418432,1.0097491532,63
+2026-05,SR-150435,150435,صایاد خوجملی,SR,Gorgan,50467980470,1.0231546125,22
+2026-05,SR-172765,172765,محمدرضا سارلی,SR,Gorgan,25887224308,1.0101664694,60
+2026-05,SR-133319,133319,مهدي قنبري,SR,Hamedan,192547041301,1.0296676712,15
+2026-05,SR-179927,179927,سپهر عزيزي,SR,Isfahan,154902510321,1.0277094353,18
+2026-05,SR-176025,176025,عظيمه صمديان 176025,SR,Isfahan,128261543300,1.0400708015,5
+2026-05,SR-154365,154365,محمود سجادی زاده,SR,Jiroft,39509801021,1.0157884346,43
+2026-05,SR-215727,215727,رامین عزیزی,SR,Karaj,147791848810,1.038483893,6
+2026-05,SR-213885,213885,سید پوریا حسینی,SR,Karaj,62603152501,1.0155087547,45
+2026-05,SR-125099,125099,علي کوکبي احمد پور,SR,Karaj,167497246351,1.0475541877,3
+2026-05,SR-167319,167319,علي نوروزي,SR,Karaj,71906376089,1.0164135324,39
+2026-05,SR-182131,182131,امیرحسین شاهرخی,SR,Kerman,45394306385,1.0159206376,42
+2026-05,SR-168348,168348,رضا حاج محمدی,SR,Kerman,47384840828,1.0168593657,38
+2026-05,SR-152068,152068,سجاد مهدی زاده بزنجانی,SR,Kerman,38964426151,1.0144490595,51
+2026-05,SR-163838,163838,فواد رستم پور,SR,Kermanshah,68823412789,1.0160572854,41
+2026-05,SR-215338,215338,حامد نهاوندی,SR,Lar,21813444811,1.0298639839,14
+2026-05,SR-138589,138589,ابوالفضل خانچوپاني - 920309,SR,Mashhad,74632253348,1.0229089439,24
+2026-05,SR-155891,155891,اميد حسن زاده,SR,Mashhad,44582531274,1.0145939575,49
+2026-05,SR-213698,213698,مهدی شبان,SR,Mashhad,17630397709,1.0097899465,62
+2026-05,SR-168327,168327,شاهين اشکاني,SR,Miandoab,78670191156,1.0214096964,26
+2026-05,SR-177307,177307,محدثه ملکي,SR,Qazvin,65440322014,1.0204684291,28
+2026-05,SR-144883,144883,سارا فاخر-144883,SR,Qom,90821220463,1.0290246083,16
+2026-05,SR-180986,180986,علی رحمانی شمس,SR,Qom,49884561107,1.0187343099,35
+2026-05,SR-176312,176312,احسان سيدي کتيک لاهيجاني,SR,Rasht,50297760727,1.0163514752,40
+2026-05,SR-144318,144318,حسين رفيعي پورجوبنه - 144318,SR,Rasht,89138143616,1.0103410223,58
+2026-05,SR-148926,148926,سيدمحمد حسيني رشت آبادي,SR,Rasht,59551624567,1.0078572427,66
+2026-05,SR-177047,177047,محمدامين حسن پور,SR,Rasht,34116344349,1.0066819551,68
+2026-05,SR-179671,179671,علی مهدی پور,SR,Sari,91999725382,1.0193727293,33
+2026-05,SR-139629,139629,علی نامدار علی آبادی,SR,Sari,56058255645,1.0132066532,56
+2026-05,SR-143437,143437,مجتبی فریدی بازیارخیل,SR,Sari,22255075397,1.0101967572,59
+2026-05,SR-136343,136343,میلاد بابایی کوهی خیلی,SR,Sari,46930607517,1.0174380055,37
+2026-05,SR-214347,214347,امیر کاوسی,SR,Semnan,55301671976,1.0198187611,30
+2026-05,SR-153025,153025,عبدالله شکرويان,SR,Semnan,41273222526,1.013886436,53
+2026-05,SR-183702,183702,امیدقربانی,SR,Shiraz,97473467348,1.032662409,10
+2026-05,SR-215667,215667,علی عزیزطالقانی,SR,Shiraz,16918753265,1.0088928106,64
+2026-05,SR-180688,180688,مازیار جهان بخش,SR,Shiraz,63883661082,1.0190579427,34
+2026-05,SR-120892,120892,بابک خسروشاهیان,SR,Tabriz,63265330234,1.0299040644,13
+2026-05,SR-216441,216441,محمدرضا علي خاني,SR,Tabriz,199378181,1.0057044049,69
+2026-05,SR-183797,183797,مهبد جاوید,SR,Tonekabon,112799935046,1.0370233502,9
+2026-05,SR-215763,215763,اسدالله عنبری,SR,Yasuj,16850291632,1.0099909394,61
+2026-05,SR-132647,132647,صادق رهبر,SR,Yasuj,62984708042,1.0242449264,21
+2026-05,SR-212976,212976,محمد فرج زاده,SR,Yazd,130430566760,1.0217952299,25
+2026-05,SR-212923,212923,پيام کلهري,SR,Zanjan,47122545557,1.015009639,47
+2026-05,SR-179679,179679,هادي کلانتري,SR,Zanjan,57038050799,1.0149787615,48
+`;
+
+/* =========================================================
+   2) HELPERS
+   ========================================================= */
+const $  = s => document.querySelector(s);
+const sum = a => a.reduce((x,y)=>x+y,0);
+const avg = a => a.length ? sum(a)/a.length : 0;
+const uniq = a => [...new Set(a)];
+
+function parseRaw(text){
+  return text.trim().split('\n').map(l=>{
+    const p = l.split(',');
+    if (p.length < 9) return null;
+    return {
+      ym: p[0].trim(), pid: p[1].trim(), personnel: p[2].trim(),
+      name: p[3].trim(), role: p[4].trim(), branch: p[5].trim(),
+      revenue: +p[6], score: +p[7], rank: +p[8]
+    };
+  }).filter(Boolean);
+}
+
+function fmtMoney(v){
+  if (v == null || isNaN(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v/1e9).toLocaleString('en-US',{maximumFractionDigits:1}) + ' میلیارد';
+  if (a >= 1e6) return (v/1e6).toLocaleString('en-US',{maximumFractionDigits:1}) + ' میلیون';
+  return Math.round(v).toLocaleString('en-US');
+}
+function fmtMoneyShort(v){
+  if (v == null || isNaN(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v/1e9).toFixed(0) + 'B';
+  if (a >= 1e6) return (v/1e6).toFixed(0) + 'M';
+  return Math.round(v).toString();
+}
+const fmtNum = (v,d=2) => (v==null||isNaN(v)) ? '—' : Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtInt = v => (v==null||isNaN(v)) ? '—' : Math.round(v).toLocaleString('en-US');
+
+function rankColor(rank, maxRank){
+  const p = maxRank > 0 ? rank/maxRank : 0;
+  if (p <= 0.10) return '#059669';
+  if (p <= 0.30) return '#0d9488';
+  if (p <= 0.60) return '#d97706';
+  return '#dc2626';
+}
+
+function hslColor(i, n, baseHue, sat=62, lightBase=42){
+  const hue = (baseHue + (i * 360 / Math.max(n,1)) * 0.7) % 360;
+  const light = lightBase + (i % 3) * 6;
+  return `hsl(${hue}, ${sat}%, ${light}%)`;
+}
+
+/* =========================================================
+   3) STATE
+   ========================================================= */
+let DATA = parseRaw(RAW);
+let maxRankByMonth = {};
+let ALL_MONTHS = [], ALL_BRANCHES = [], ALL_ROLES = [];
+
+const state = {
+  mode: 'score',
+  months: new Set(),
+  branches: new Set(),
+  roles: new Set(),
+  q: '',
+  rankMin: 1,
+  rankMax: 999,
+  sort: { key: 'revenue', dir: 'desc' },
+  page: 1,
+  pageSize: 25
+};
+
+function rebuildMeta(){
+  maxRankByMonth = {};
+  DATA.forEach(r=>{ maxRankByMonth[r.ym] = Math.max(maxRankByMonth[r.ym]||0, r.rank||0); });
+  ALL_MONTHS   = uniq(DATA.map(r=>r.ym)).sort();
+  ALL_BRANCHES = uniq(DATA.map(r=>r.branch)).sort();
+  ALL_ROLES    = uniq(DATA.map(r=>r.role)).sort();
+}
+
+function resetState(){
+  rebuildMeta();
+  state.months   = new Set(ALL_MONTHS);
+  state.branches = new Set(ALL_BRANCHES);
+  state.roles    = new Set(ALL_ROLES);
+  state.q = ''; state.rankMin = 1; state.rankMax = 999;
+  state.sort = { key:'revenue', dir:'desc' }; state.page = 1;
+  $('#qInput').value = ''; $('#rankMin').value = 1; $('#rankMax').value = 999;
+  buildMonthChips();
+  buildMultiSelect('msBranch', ALL_BRANCHES, state.branches, 'شعبه');
+  buildMultiSelect('msRole', ALL_ROLES, state.roles, 'نقش');
+}
+
+function filtered(){
+  const q = state.q.trim().toLowerCase();
+  return DATA.filter(r =>
+    state.months.has(r.ym) &&
+    state.branches.has(r.branch) &&
+    state.roles.has(r.role) &&
+    r.rank >= state.rankMin && r.rank <= state.rankMax &&
+    (!q || (r.name||'').toLowerCase().includes(q) ||
+           String(r.pid).toLowerCase().includes(q) ||
+           String(r.personnel).toLowerCase().includes(q) ||
+           (r.branch||'').toLowerCase().includes(q))
+  );
+}
+
+/* =========================================================
+   4) FILTER UI
+   ========================================================= */
+function buildMonthChips(){
+  const box = $('#monthChips');
+  box.innerHTML = '';
+  ALL_MONTHS.forEach(m=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.months.has(m) ? ' on' : '');
+    b.textContent = m;
+    b.onclick = () => {
+      state.months.has(m) ? state.months.delete(m) : state.months.add(m);
+      b.classList.toggle('on');
+      render();
+    };
+    box.appendChild(b);
+  });
+  const all = document.createElement('button');
+  all.className = 'chip mini';
+  all.textContent = 'همه ماه‌ها';
+  all.onclick = () => { state.months = new Set(ALL_MONTHS); buildMonthChips(); render(); };
+  box.appendChild(all);
+  const none = document.createElement('button');
+  none.className = 'chip mini';
+  none.textContent = 'هیچ';
+  none.onclick = () => { state.months = new Set(); buildMonthChips(); render(); };
+  box.appendChild(none);
+}
+
+function buildMultiSelect(id, values, selected, label){
+  const root = document.getElementById(id);
+  const btn  = root.querySelector('.ms-btn');
+  const cnt  = root.querySelector('.cnt');
+  const list = root.querySelector('.ms-list');
+  const search = root.querySelector('.ms-search');
+
+  const refreshCount = () => {
+    cnt.textContent = selected.size;
+    btn.querySelector('span').textContent =
+      selected.size === values.length ? `همه ${label}‌ها` :
+      selected.size === 0 ? `بدون ${label}` : `${label} (${selected.size})`;
+  };
+
+  const draw = (filter='') => {
+    list.innerHTML = '';
+    values.filter(v => v.toLowerCase().includes(filter.toLowerCase())).forEach(v=>{
+      const item = document.createElement('label');
+      item.className = 'ms-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = selected.has(v);
+      cb.onchange = () => {
+        cb.checked ? selected.add(v) : selected.delete(v);
+        refreshCount(); render();
+      };
+      item.appendChild(cb);
+      const sp = document.createElement('span'); sp.textContent = v;
+      item.appendChild(sp);
+      list.appendChild(item);
+    });
+  };
+
+  btn.onclick = e => {
+    e.stopPropagation();
+    document.querySelectorAll('.ms.open').forEach(x=>{ if(x!==root) x.classList.remove('open'); });
+    root.classList.toggle('open');
+  };
+  search.oninput = () => draw(search.value);
+  root.querySelector('[data-all]').onclick = () => { values.forEach(v=>selected.add(v)); draw(search.value); refreshCount(); render(); };
+  root.querySelector('[data-none]').onclick = () => { selected.clear(); draw(search.value); refreshCount(); render(); };
+
+  draw(); refreshCount();
+}
+document.addEventListener('click', ()=> document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open')));
+document.querySelectorAll('.ms-panel').forEach(p => p.addEventListener('click', e => e.stopPropagation()));
+
+/* =========================================================
+   5) KPIs (mode-aware)
+   ========================================================= */
+function renderKPIs(rows){
+  const players = uniq(rows.map(r=>r.pid)).length;
+  const branches = uniq(rows.map(r=>r.branch)).length;
+  let kp;
+
+  if (state.mode === 'score'){
+    const sc = rows.map(r=>r.score).filter(v=>!isNaN(v));
+    const rk = rows.map(r=>r.rank).filter(v=>!isNaN(v));
+    const best = rows.length ? rows.reduce((a,b)=> b.rank < a.rank ? b : a) : null;
+    kp = [
+      { c:'',   lab:'تعداد رکورد',        val: fmtInt(rows.length),        sub:`از ${DATA.length} رکورد کل` },
+      { c:'k2', lab:'بازیکنان یکتا',      val: fmtInt(players),            sub:'شناسه پرسنلی متمایز' },
+      { c:'k3', lab:'میانگین امتیاز نهایی', val: fmtNum(avg(sc),4),        sub:'Final Score' },
+      { c:'k4', lab:'بالاترین امتیاز',    val: fmtNum(Math.max(...sc,0),4), sub:'حداکثر در فیلتر' },
+      { c:'k5', lab:'میانگین رتبه',       val: fmtNum(avg(rk),1),          sub:'کمتر = بهتر' },
+      { c:'k6', lab:'بهترین رتبه',        val: best ? '#'+best.rank : '—', sub: best ? best.name : '—' }
+    ];
+  } else {
+    const rev = rows.map(r=>r.revenue).filter(v=>!isNaN(v));
+    const best = rows.length ? rows.reduce((a,b)=> b.revenue > a.revenue ? b : a) : null;
+    kp = [
+      { c:'',   lab:'تعداد رکورد',        val: fmtInt(rows.length),        sub:`از ${DATA.length} رکورد کل` },
+      { c:'k2', lab:'شعب فعال',           val: fmtInt(branches),           sub:`از ${ALL_BRANCHES.length} شعبه` },
+      { c:'k3', lab:'مجموع درآمد',        val: fmtMoney(sum(rev)),         sub:'ریال' },
+      { c:'k4', lab:'میانگین درآمد',      val: fmtMoney(avg(rev)),         sub:'به‌ازای هر رکورد' },
+      { c:'k5', lab:'بالاترین درآمد',     val: fmtMoney(Math.max(...rev,0)), sub:'حداکثر در فیلتر' },
+      { c:'k6', lab:'بهترین بازیکن درآمدی', val: best ? best.name : '—',   sub: best ? fmtMoney(best.revenue) : '—' }
+    ];
+  }
+
+  $('#kpis').innerHTML = kp.map(k=>`
+    <div class="kpi ${k.c}">
+      <div class="lab">${k.lab}</div>
+      <div class="val">${k.val}</div>
+      <div class="sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+/* =========================================================
+   6) CHARTS
+   ========================================================= */
+const charts = {};
+if (window.Chart){
+  Chart.defaults.font.family = 'Vazirmatn, Tahoma, sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#64748b';
+  Chart.defaults.plugins.legend.labels.boxWidth = 10;
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+}
+
+const PALETTE = ['#0d9488','#4f46e5','#0284c7','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d','#e11d48','#f59e0b','#8b5cf6'];
+
+function destroyAllCharts(){
+  Object.keys(charts).forEach(k=>{ try{ charts[k].destroy(); }catch(e){} delete charts[k]; });
+}
+
+function chartError(){
+  document.querySelectorAll('.chart-body').forEach(el=>{
+    el.innerHTML = '<div class="chart-error">⚠️ نمودارها بارگذاری نشدند.<br>اتصال اینترنت یا دسترسی به CDN (jsdelivr / cdnjs / unpkg) را بررسی کنید.</div>';
+  });
+}
+
+function renderCharts(rows){
+  if (!window.Chart){ chartError(); return; }
+  destroyAllCharts();
+  if (state.mode === 'score') renderScoreCharts(rows);
+  else renderRevenueCharts(rows);
+}
+
+/* ----- helper: build a series map month-by-month ----- */
+function buildMonthlySeries(rows, keyFn, valueFn, months, filterKeys){
+  const groups = {};
+  rows.forEach(r=>{
+    const k = keyFn(r);
+    if (filterKeys && !filterKeys.has(k)) return;
+    if (!groups[k]) groups[k] = {};
+    if (!groups[k][r.ym]) groups[k][r.ym] = [];
+    groups[k][r.ym].push(valueFn(r));
+  });
+  return groups;
+}
+
+/* ----- Score mode charts ----- */
+function renderScoreCharts(rows){
+  const months = uniq(rows.map(r=>r.ym)).sort();
+  if (!months.length){ chartError(); return; }
+
+  /* 1) Branch average score over time */
+  const branchGroups = buildMonthlySeries(rows, r=>r.branch, r=>r.score, months);
+  // top 12 branches by record count
+  const branchCounts = {};
+  rows.forEach(r=> branchCounts[r.branch] = (branchCounts[r.branch]||0)+1);
+  const topBranches = Object.entries(branchCounts).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);
+  const branchDatasets = topBranches.map((b, i)=>({
+    label: b,
+    data: months.map(m => {
+      const arr = branchGroups[b] && branchGroups[b][m];
+      return arr && arr.length ? avg(arr) : null;
+    }),
+    borderColor: hslColor(i, topBranches.length, 168),
+    backgroundColor: hslColor(i, topBranches.length, 168),
+    borderWidth: 2, pointRadius: 3, tension: .35, spanGaps: false
+  }));
+
+  charts.branchScore = new Chart($('#chBranchScore'), {
+    type: 'line',
+    data: { labels: months, datasets: branchDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:10}, padding:8 } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtNum(c.parsed.y,4)}` } }
+      },
+      scales: {
+        x: { grid:{ display:false } },
+        y: {
+          title:{ display:true, text:'میانگین امتیاز شعبه' },
+          ticks:{ callback: v => (+v).toFixed(3) },
+          grid:{ color:'#f1f5f9' }
+        }
+      }
+    }
+  });
+
+  /* 2) Player score over time */
+  const playerGroups = buildMonthlySeries(rows, r=>r.name, r=>r.score, months);
+  const playerCounts = {};
+  rows.forEach(r=> playerCounts[r.name] = (playerCounts[r.name]||0)+1);
+  const topPlayers = Object.entries(playerCounts).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
+  const playerDatasets = topPlayers.map((p, i)=>({
+    label: p,
+    data: months.map(m => {
+      const arr = playerGroups[p] && playerGroups[p][m];
+      return arr && arr.length ? avg(arr) : null;
+    }),
+    borderColor: hslColor(i, topPlayers.length, 265),
+    backgroundColor: hslColor(i, topPlayers.length, 265),
+    borderWidth: 2, pointRadius: 3, tension: .35, spanGaps: false
+  }));
+
+  charts.playerScore = new Chart($('#chPlayerScore'), {
+    type: 'line',
+    data: { labels: months, datasets: playerDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:10}, padding:8 } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtNum(c.parsed.y,4)}` } }
+      },
+      scales: {
+        x: { grid:{ display:false } },
+        y: {
+          title:{ display:true, text:'امتیاز نهایی بازیکن' },
+          ticks:{ callback: v => (+v).toFixed(3) },
+          grid:{ color:'#f1f5f9' }
+        }
+      }
+    }
+  });
+
+  /* 3) Scatter revenue × score */
+  const pts = rows.map(r=>({
+    x: r.revenue, y: r.score,
+    c: rankColor(r.rank, maxRankByMonth[r.ym]||1),
+    n: r.name, rk: r.rank
+  }));
+  charts.scatter = new Chart($('#chScatter'), {
+    type: 'scatter',
+    data: { datasets: [{
+      label: 'SR', data: pts,
+      pointBackgroundColor: pts.map(p=>p.c),
+      pointBorderColor:'#fff', pointBorderWidth:1,
+      pointRadius:5, pointHoverRadius:7
+    }]},
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{ display:false },
+        tooltip:{ callbacks:{ label: c => [
+          c.raw.n, `درآمد: ${fmtMoney(c.raw.x)}`, `امتیاز: ${fmtNum(c.raw.y,4)}`, `رتبه: #${c.raw.rk}`
+        ]}}
+      },
+      scales: {
+        x:{ title:{ display:true, text:'درآمد' }, ticks:{ callback:v=>fmtMoneyShort(v) }, grid:{ color:'#f1f5f9' } },
+        y:{ title:{ display:true, text:'امتیاز نهایی' }, ticks:{ callback:v=>(+v).toFixed(3) }, grid:{ color:'#f1f5f9' } }
+      }
+    }
+  });
+
+  /* 4) Histogram */
+  const scores = rows.map(r=>r.score).filter(v=>!isNaN(v));
+  let labels=[], counts=[];
+  if (scores.length){
+    const step = 0.01;
+    const mn = Math.min(...scores), mx = Math.max(...scores);
+    const start = Math.floor(mn/step)*step;
+    const end = Math.ceil(mx/step)*step;
+    for (let s=start; s<end+1e-9; s+=step){
+      const lo = s, hi = s+step;
+      const c = scores.filter(v => v>=lo && (v<hi || (hi>=end && v<=hi))).length;
+      labels.push(lo.toFixed(2)); counts.push(c);
+    }
+  }
+  charts.hist = new Chart($('#chHist'), {
+    type:'bar',
+    data:{ labels, datasets:[{
+      label:'تعداد', data:counts,
+      backgroundColor: labels.map((l,i)=>`hsl(${170 - i*(120/Math.max(labels.length,1))}, 62%, 48%)`),
+      borderRadius:4, borderSkipped:false
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ title:c=>`بازه ${c[0].label} تا ${(parseFloat(c[0].label)+0.01).toFixed(2)}` }}
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:{ maxRotation:0, autoSkip:true, font:{size:10} } },
+        y:{ beginAtZero:true, ticks:{precision:0}, grid:{color:'#f1f5f9'} }
+      }
+    }
+  });
+
+  /* 5) Avg rank by month */
+  const avgRankByM = months.map(m => avg(rows.filter(r=>r.ym===m).map(r=>r.rank)));
+  charts.rank = new Chart($('#chRank'), {
+    type:'line',
+    data:{ labels:months, datasets:[{
+      label:'میانگین رتبه', data:avgRankByM,
+      borderColor:'#d97706', backgroundColor:'rgba(217,119,6,.14)',
+      fill:true, tension:.35, pointRadius:4, pointBackgroundColor:'#d97706'
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label:c=>`میانگین رتبه: ${fmtNum(c.parsed.y,1)}` }}
+      },
+      scales:{
+        x:{ grid:{display:false} },
+        y:{ reverse:true, title:{display:true,text:'رتبه (کمتر = بهتر)'}, grid:{color:'#f1f5f9'} }
+      }
+    }
+  });
+}
+
+/* ----- Revenue mode charts ----- */
+function renderRevenueCharts(rows){
+  const months = uniq(rows.map(r=>r.ym)).sort();
+  if (!months.length){ chartError(); return; }
+
+  /* 1) Monthly revenue + record count */
+  const revByM  = months.map(m => sum(rows.filter(r=>r.ym===m).map(r=>r.revenue)));
+  const cntByM  = months.map(m => rows.filter(r=>r.ym===m).length);
+  charts.revTrend = new Chart($('#chRevTrend'), {
+    type:'bar',
+    data:{
+      labels: months,
+      datasets:[
+        { type:'bar', label:'درآمد', data:revByM, backgroundColor:'rgba(13,148,136,.75)',
+          borderRadius:6, borderSkipped:false, yAxisID:'y', order:2 },
+        { type:'line', label:'تعداد رکورد', data:cntByM, borderColor:'#4f46e5',
+          backgroundColor:'#4f46e5', borderWidth:2, pointRadius:3, tension:.35, yAxisID:'y1', order:1 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      plugins:{ tooltip:{ callbacks:{ label:c => c.datasetIndex===0
+        ? `درآمد: ${fmtMoney(c.parsed.y)}` : `تعداد: ${c.parsed.y}` }}},
+      scales:{
+        x:{ grid:{display:false} },
+        y:{ position:'right', ticks:{ callback:v=>fmtMoneyShort(v) }, grid:{color:'#f1f5f9'} },
+        y1:{ position:'left', beginAtZero:true, ticks:{precision:0}, grid:{display:false} }
+      }
+    }
+  });
+
+  /* 2) Revenue by branch (horizontal bar, clickable) */
+  const byB = {};
+  rows.forEach(r=>{ byB[r.branch] = (byB[r.branch]||0) + r.revenue; });
+  const bArr = Object.entries(byB).map(([b,v])=>({b,v})).sort((a,b)=>b.v-a.v).slice(0,15);
+
+  charts.revBranch = new Chart($('#chRevBranch'), {
+    type:'bar',
+    data:{ labels:bArr.map(x=>x.b), datasets:[{
+      label:'درآمد', data:bArr.map(x=>x.v),
+      backgroundColor: bArr.map((_,i)=>`hsl(${168 - i*4}, ${62 - i*2}%, ${38 + i*1.6}%)`),
+      borderRadius:5, borderSkipped:false
+    }]},
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>fmtMoney(c.parsed.x) }}},
+      scales:{
+        x:{ ticks:{ callback:v=>fmtMoneyShort(v) }, grid:{color:'#f1f5f9'} },
+        y:{ grid:{display:false}, ticks:{ font:{size:10.5} } }
+      },
+      onClick:(e, el)=>{
+        if(!el.length) return;
+        const b = bArr[el[0].index].b;
+        if (state.branches.size === 1 && state.branches.has(b)) {
+          state.branches = new Set(ALL_BRANCHES);
+        } else {
+          state.branches = new Set([b]);
+        }
+        buildMultiSelect('msBranch', ALL_BRANCHES, state.branches, 'شعبه');
+        render();
+      }
+    }
+  });
+
+  /* 3) Revenue share doughnut */
+  const top = bArr.slice(0,8);
+  const rest = bArr.slice(8).reduce((a,x)=>a+x.v,0);
+  const dLabels = top.map(x=>x.b).concat(rest>0?['سایر']:[]);
+  const dVals   = top.map(x=>x.v).concat(rest>0?[rest]:[]);
+  charts.revShare = new Chart($('#chRevShare'), {
+    type:'doughnut',
+    data:{ labels:dLabels, datasets:[{
+      data:dVals, backgroundColor:PALETTE.concat('#94a3b8'),
+      borderColor:'#fff', borderWidth:2, hoverOffset:8
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'58%',
+      plugins:{
+        legend:{ position:'left', labels:{ font:{size:10.5}, padding:8 } },
+        tooltip:{ callbacks:{ label:c=>{
+          const t = sum(dVals);
+          return `${c.label}: ${fmtMoney(c.parsed)} (${(c.parsed/t*100).toFixed(1)}%)`;
+        }}}
+      }
+    }
+  });
+
+  /* 4) Stacked revenue by branch over months */
+  const topBranchKeys = bArr.slice(0,8).map(x=>x.b);
+  const stacked = topBranchKeys.map((b, i)=>({
+    label: b,
+    data: months.map(m => sum(rows.filter(r=>r.ym===m && r.branch===b).map(r=>r.revenue))),
+    backgroundColor: hslColor(i, topBranchKeys.length, 168, 60, 42),
+    borderWidth: 0
+  }));
+
+  charts.revMonthBranch = new Chart($('#chRevMonthBranch'), {
+    type:'bar',
+    data:{ labels:months, datasets:stacked },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:'bottom', labels:{ font:{size:10}, padding:6 } },
+        tooltip:{ callbacks:{ label:c => `${c.dataset.label}: ${fmtMoney(c.parsed.y)}` } }
+      },
+      scales:{
+        x:{ stacked:true, grid:{display:false} },
+        y:{ stacked:true, ticks:{ callback:v=>fmtMoneyShort(v) }, grid:{color:'#f1f5f9'} }
+      }
+    }
+  });
+}
+
+/* =========================================================
+   7) PIVOT
+   ========================================================= */
+function aggregate(vals, agg){
+  if (!vals || !vals.length) return null;
+  switch(agg){
+    case 'sum':   return sum(vals);
+    case 'avg':   return avg(vals);
+    case 'count': return vals.length;
+    case 'min':   return Math.min(...vals);
+    case 'max':   return Math.max(...vals);
+  }
+  return null;
+}
+
+function fmtMeasure(v, ms){
+  if (v == null || isNaN(v)) return '—';
+  if (ms === 'revenue') return fmtMoney(v);
+  if (ms === 'score')   return fmtNum(v, 4);
+  return fmtInt(v);
+}
+
+function renderPivot(rows){
+  const wrap = $('#pivotWrap');
+  if (!rows.length){ wrap.innerHTML = '<div class="empty">داده‌ای برای نمایش وجود ندارد.</div>'; return; }
+
+  const rd = $('#pivotRow').value;
+  const cd = $('#pivotCol').value;
+  const ms = $('#pivotMeasure').value;
+  const ag = $('#pivotAgg').value;
+
+  const D = {
+    branch: r=>r.branch, month: r=>r.ym, player: r=>r.name,
+    role: r=>r.role, personnel: r=>String(r.personnel)
+  };
+  const M = { revenue:r=>r.revenue, score:r=>r.score, count:()=>1 };
+  const rowF = D[rd], colF = (cd==='none' ? ()=>'—' : D[cd]), mF = M[ms];
+
+  const cellMap = new Map(), rowMap = new Map(), colMap = new Map();
+  const push = (map,k,v) => { if(!map.has(k)) map.set(k,[]); map.get(k).push(v); };
+
+  rows.forEach(r=>{
+    const rk = String(rowF(r)), ck = String(colF(r)), v = mF(r);
+    push(cellMap, rk + '\u00a7' + ck, v);
+    push(rowMap, rk, v);
+    push(colMap, ck, v);
+  });
+
+  const rowKeys = [...rowMap.keys()].sort((a,b)=>
+    (aggregate(rowMap.get(b),ag)||0) - (aggregate(rowMap.get(a),ag)||0));
+  const colKeys = cd==='none' ? ['—'] : [...colMap.keys()].sort();
+
+  let maxCell = 0;
+  rowKeys.forEach(rk=>colKeys.forEach(ck=>{
+    const v = aggregate(cellMap.get(rk+'\u00a7'+ck), ag);
+    if (v!=null && Math.abs(v) > maxCell) maxCell = Math.abs(v);
+  }));
+
+  const heat = v => {
+    if (v==null || !maxCell) return '';
+    const a = 0.06 + 0.55 * Math.min(Math.abs(v)/maxCell, 1);
+    return `background:rgba(13,148,136,${a.toFixed(3)})`;
+  };
+
+  const rowLabel = { branch:'شعبه', month:'ماه', player:'بازیکن', role:'نقش', personnel:'کد پرسنلی' }[rd];
+
+  let html = '<table class="grid-table"><thead><tr>';
+  html += `<th>${rowLabel}</th>`;
+  colKeys.forEach(ck=> html += `<th>${ck==='—'?'مقدار':ck}</th>`);
+  html += '<th>جمع کل</th></tr></thead><tbody>';
+
+  rowKeys.forEach(rk=>{
+    html += `<tr><th>${rk}</th>`;
+    colKeys.forEach(ck=>{
+      const v = aggregate(cellMap.get(rk+'\u00a7'+ck), ag);
+      html += `<td class="num" style="${heat(v)}">${fmtMeasure(v, ms)}</td>`;
+    });
+    const tot = aggregate(rowMap.get(rk), ag);
+    html += `<td class="num" style="font-weight:700;background:#f0fdfa">${fmtMeasure(tot, ms)}</td></tr>`;
+  });
+
+  html += '</tbody><tfoot><tr><th>جمع کل</th>';
+  colKeys.forEach(ck=>{
+    const v = aggregate(colMap.get(ck), ag);
+    html += `<td class="num">${fmtMeasure(v, ms)}</td>`;
+  });
+  const all = rows.map(mF);
+  html += `<td class="num">${fmtMeasure(aggregate(all, ag), ms)}</td></tr></tfoot></table>`;
+
+  wrap.innerHTML = html;
+}
+
+/* =========================================================
+   8) TABLE
+   ========================================================= */
+const COLS = [
+  { key:'ym',        label:'ماه',           type:'s' },
+  { key:'branch',    label:'شعبه',          type:'s' },
+  { key:'pid',       label:'شناسه بازیکن',  type:'s' },
+  { key:'personnel', label:'کد پرسنلی',     type:'s' },
+  { key:'name',      label:'نام بازیکن',    type:'s' },
+  { key:'role',      label:'نقش',           type:'s' },
+  { key:'revenue',   label:'درآمد',         type:'n' },
+  { key:'score',     label:'امتیاز نهایی',  type:'n' },
+  { key:'rank',      label:'رتبه',          type:'n' }
+];
+
+function renderTable(rows){
+  const wrap = $('#tableWrap');
+  const pager = $('#pager');
+
+  if (!rows.length){
+    wrap.innerHTML = '<div class="empty">داده‌ای برای نمایش وجود ندارد.</div>';
+    pager.innerHTML = '';
+    return;
+  }
+
+  const { key, dir } = state.sort;
+  const sorted = [...rows].sort((a,b)=>{
+    const x = a[key], y = b[key];
+    if (typeof x === 'string') return x.localeCompare(y,'fa') * (dir==='asc'?1:-1);
+    return (x - y) * (dir==='asc'?1:-1);
+  });
+
+  const total = sorted.length;
+  const pages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.page > pages) state.page = pages;
+  const start = (state.page-1)*state.pageSize;
+  const slice = sorted.slice(start, start + state.pageSize);
+
+  let html = '<table class="grid-table"><thead><tr>';
+  COLS.forEach(c=>{
+    const cls = state.sort.key===c.key ? 'sorted' : '';
+    const arrow = state.sort.key===c.key ? (state.sort.dir==='asc'?' ▲':' ▼') : '';
+    html += `<th class="${cls}" data-key="${c.key}">${c.label}${arrow}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  slice.forEach(r=>{
+    const rc = rankColor(r.rank, maxRankByMonth[r.ym]||1);
+    html += '<tr>';
+    html += `<td>${r.ym}</td>`;
+    html += `<td><span class="pill">${r.branch}</span></td>`;
+    html += `<td style="direction:ltr;text-align:left;font-size:11.5px;color:#64748b">${r.pid}</td>`;
+    html += `<td class="num">${r.personnel}</td>`;
+    html += `<td>${r.name}</td>`;
+    html += `<td>${r.role}</td>`;
+    html += `<td class="num">${fmtInt(r.revenue)}</td>`;
+    html += `<td class="num">${fmtNum(r.score,4)}</td>`;
+    html += `<td><span class="badge" style="background:${rc}">${r.rank}</span></td>`;
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('thead th').forEach(th=>{
+    th.onclick = () => {
+      const k = th.dataset.key;
+      if (state.sort.key === k) state.sort.dir = state.sort.dir==='asc'?'desc':'asc';
+      else state.sort = { key:k, dir: (COLS.find(c=>c.key===k).type==='n' ? 'desc':'asc') };
+      state.page = 1;
+      renderTable(filtered());
+    };
+  });
+
+  let btns = '';
+  const maxBtns = 7;
+  let s = Math.max(1, state.page - 3);
+  let e = Math.min(pages, s + maxBtns - 1);
+  s = Math.max(1, e - maxBtns + 1);
+  for (let i=s; i<=e; i++){
+    btns += `<button class="${i===state.page?'on':''}" data-p="${i}">${i}</button>`;
+  }
+  pager.innerHTML = `
+    <div class="info">نمایش ${start+1} تا ${Math.min(start+state.pageSize, total)} از ${fmtInt(total)} رکورد</div>
+    <div class="btns">
+      <button data-p="${state.page-1}" ${state.page===1?'disabled':''}>قبلی</button>
+      ${btns}
+      <button data-p="${state.page+1}" ${state.page===pages?'disabled':''}>بعدی</button>
+    </div>`;
+  pager.querySelectorAll('button[data-p]').forEach(b=>{
+    b.onclick = () => {
+      const p = +b.dataset.p;
+      if (p>=1 && p<=pages){ state.page = p; renderTable(filtered()); }
+    };
+  });
+}
+
+/* =========================================================
+   9) MASTER RENDER
+   ========================================================= */
+function render(){
+  const rows = filtered();
+  renderKPIs(rows);
+  renderCharts(rows);
+  renderPivot(rows);
+  renderTable(rows);
+}
+
+/* =========================================================
+   10) MODE SWITCH
+   ========================================================= */
+function setMode(mode){
+  state.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>
+    b.classList.toggle('active', b.dataset.mode === mode));
+  document.querySelectorAll('.mode-panel').forEach(p=>
+    p.classList.toggle('active',
+      p.id === 'mode' + mode.charAt(0).toUpperCase() + mode.slice(1)));
+  render();
+}
+
+document.querySelectorAll('.mode-btn').forEach(b=>{
+  b.onclick = () => setMode(b.dataset.mode);
+});
+
+/* =========================================================
+   11) EVENTS
+   ========================================================= */
+$('#qInput').addEventListener('input', e => { state.q = e.target.value; state.page = 1; render(); });
+$('#rankMin').addEventListener('input', e => { state.rankMin = +e.target.value || 1; state.page = 1; render(); });
+$('#rankMax').addEventListener('input', e => { state.rankMax = +e.target.value || 999; state.page = 1; render(); });
+
+['#pivotRow','#pivotCol','#pivotMeasure','#pivotAgg'].forEach(sel=>{
+  $(sel).addEventListener('change', () => renderPivot(filtered()));
+});
+
+$('#btnReset').onclick = () => { resetState(); render(); };
+
+$('#btnCsv').onclick = () => {
+  const rows = filtered();
+  const head = ['Month','Branch','Player ID','Personnel ID','Player Name','Role','Revenue','Final Score','SR Rank'];
+  const lines = [head.join(',')];
+  rows.forEach(r=> lines.push([r.ym, r.branch, r.pid, r.personnel,
+    '"' + r.name.replace(/"/g,'""') + '"', r.role, r.revenue, r.score, r.rank].join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Evaluation-2026-filtered.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+/* ---- file upload ---- */
+$('#fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const finish = (rows) => {
+    if (!rows.length){ alert('هیچ رکورد معتبری در فایل پیدا نشد.'); return; }
+    DATA = rows;
+    resetState();
+    $('#srcNote').textContent = `داده بارگذاری‌شده: ${file.name} (${fmtInt(rows.length)} رکورد)`;
+    render();
+  };
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      if (!window.XLSX) throw new Error('کتابخانه XLSX بارگذاری نشده است.');
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array', cellDates:true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval:null });
+      const rows = json.map(o => {
+        const get = (...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return null; };
+        let ym = get('YearMonth');
+        if (!ym){
+          const m = get('Month');
+          if (m instanceof Date) ym = `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`;
+          else if (typeof m === 'string') ym = m.slice(0,7);
+        }
+        if (!ym) return null;
+        const rev = +(get('Revenue') ?? 0);
+        const score = +(get('Final Score','Average SR Score','Sum SR Score') ?? NaN);
+        const rank = +(get('SR Rank','CR Rank','SV Rank','ASM Rank') ?? NaN);
+        return {
+          ym: String(ym),
+          pid: String(get('Player ID') ?? ''),
+          personnel: String(get('Personnel ID') ?? ''),
+          name: String(get('Player Name') ?? ''),
+          role: String(get('Role') ?? 'SR'),
+          branch: String(get('Branch') ?? '—'),
+          revenue: isNaN(rev) ? 0 : rev,
+          score: isNaN(score) ? 0 : score,
+          rank: isNaN(rank) ? 9999 : rank
+        };
+      }).filter(r => r && r.pid);
+      finish(rows);
+    }catch(err){
+      alert('خطا در خواندن فایل: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+/* =========================================================
+   12) BOOT (wait for Chart.js, with CDN fallback)
+   ========================================================= */
+resetState();
+render();                         // renders KPIs, pivot, table immediately
+ensureChart(() => render());      // once Chart.js is ready, redraw charts
+</script>
+</body>
+</html>
