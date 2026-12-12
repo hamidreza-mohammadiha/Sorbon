@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slides</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeede8;color:#1c1c1a;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(16px,4vw,50px)}header{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase}h1{font-size:clamp(1.3rem,3vw,2.1rem);margin:12px 0 20px}nav,footer{display:flex;gap:9px;flex-wrap:wrap}a,button{font:inherit;color:inherit;border:1px solid #292929;background:#fff;padding:8px 12px;text-decoration:none;cursor:pointer}a[aria-current]{background:#222;color:#fff}.paper{background:#fff;margin:18px 0;padding:clamp(22px,6vw,66px);border:1px solid #c2c1bb;box-shadow:5px 5px 0 #d7d6d0;min-height:390px}.lens{font-family:'Segoe Print','Bradley Hand',cursive;font-size:1.12rem}h2{font:normal clamp(2rem,5vw,4.4rem)/1.05 Georgia,serif;margin:15px 0 23px;max-width:17ch}.lead{max-width:58ch;line-height:1.55;font-size:1.12rem}.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:24px 0}.sketch span{border:1px solid;padding:8px 12px}.check{border-top:1px solid #ccc;padding-top:13px;line-height:1.5}footer{justify-content:space-between;align-items:center}button:disabled{opacity:.4;cursor:default}@media print{nav,footer{display:none}.paper,.paper[hidden]{display:block;break-after:page;box-shadow:none}}
+.library-root>summary,.library-branch>summary{cursor:pointer;width:fit-content}
+.library-root>summary{list-style:none;border:1px solid #292929;background:#fff;padding:8px 12px;font-size:1.3rem}
+.library-root>summary::-webkit-details-marker{display:none}
+.library-tree{margin:15px 0 24px}
+.library-tree h2{font:600 1.15rem system-ui;margin:0 0 8px}
+.library-tree ul{list-style:none;margin:0 0 0 8px;padding-left:15px;border-left:1px solid #aaa}
+.library-tree li{padding:5px 0}
+.library-tree a{display:inline-block;margin-top:4px}
+.library-root:has(#simulations:not([open])) #deck,
+.library-root:has(#business:not([open])) #business-deck,
+.library-root:has(#play:not([open])) #play-deck{display:none}
+body{padding-bottom:65px}
+.ribbon{position:fixed;z-index:2;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px 14px;flex-wrap:wrap;align-items:center;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:#222;color:#fff;font-size:.75rem}
+.ribbon a{padding:0;border:none;background:none;text-decoration:underline}
+@media print{.ribbon{display:none}}
+@media print{.library-tree,.library-root>summary{display:none}}
+</style>
+<main>
+<details class="library-root" id="library">
+<summary aria-label="Ancient Libraries">📖</summary>
+<nav class="library-tree" aria-label="Library tree" style="display:block">
+<h2>Slide Center</h2>
+<ul>
+<li><details class="library-branch" id="simulations">
+<summary>How to Prototype?</summary>
+<ul><li><a href="#aesthetics" id="open-deck">The Art of Game Design</a></li></ul>
+</details></li>
+<li><details class="library-branch" id="business">
+<summary>How to Present?</summary>
+<ul><li><a href="#pm-story">Score Engine Prototype</a></li></ul>
+</details></li>
+<li><details class="library-branch" id="play">
+<summary>How to Play?</summary>
+<ul><li><a href="#play-story">Score Maximizer Guide</a></li></ul>
+</details></li>
+</ul>
+</nav>
+
+<!-- PROTOTYPE DECK -->
+<div id="deck" hidden>
+<nav id="slide-tabs" aria-label="Slides">
+<a href="#aesthetics">Aesthetics</a><a href="#story">Story</a><a href="#technology">Technology</a><a href="#mechanics">Mechanics</a>
+</nav>
+<section class="paper" id="aesthetics">
+<div class="lens">Aesthetics</div><h2 tabindex="-1">What will it look and feel like?</h2>
+<p class="lead">Sketch the screen where the player makes a decision. Give the current state, available actions, and consequences distinct places on the page.</p>
+<div class="sketch"><span>Current state</span><span>Decision controls</span><span>Outcome and feedback</span></div>
+<p class="check"><strong>Whiteboard task.</strong> Draw one screen and mark what the player should notice first.</p>
+</section>
+<section class="paper" id="story" hidden>
+<div class="lens">Story</div><h2 tabindex="-1">What has happened?</h2>
+<p class="lead">Explain the situation that brought the player here. Give them a role, a goal, and a constraint that makes the next decision matter.</p>
+<div class="sketch"><span>Triggering event</span> → <span>Player's role</span> → <span>Decision at stake</span></div>
+<p class="check"><strong>Whiteboard task.</strong> Write the opening briefing in three sentences.</p>
+</section>
+<section class="paper" id="technology" hidden>
+<div class="lens">Technology</div><h2 tabindex="-1">How is it possible?</h2>
+<p class="lead">Define what data enters the simulator and how it becomes a new state and a measurable result. Save the settings and random seed so each run can be replayed.</p>
+<div class="sketch"><span>Data and assumptions</span> → <span>Simulation engine</span> → <span>Run log and KPIs</span></div>
+<p class="check"><strong>Whiteboard task.</strong> Trace one input from its source to a result on screen.</p>
+</section>
+<section class="paper" id="mechanics" hidden>
+<div class="lens">Mechanics</div><h2 tabindex="-1">How do decisions collide?</h2>
+<p class="lead">Specify what happens when two decisions compete for the same resource, change each other's payoff, or create a delayed consequence. Define which rule resolves the conflict.</p>
+<div class="sketch"><span>Decision A + Decision B</span> → <span>Resolution rule</span> → <span>New state and payoffs</span></div>
+<p class="check"><strong>Whiteboard task.</strong> Run each decision alone, then together, and explain what changes.</p>
+</section>
+<footer><button id="prev">Previous</button><output id="counter" aria-live="polite"></output><button id="next">Next</button></footer>
+</div>
+
+<!-- BUSINESS DECK -->
+<div id="business-deck" hidden>
+<nav id="business-tabs" aria-label="Slides">
+<a href="#pm-story">Story</a><a href="#pm-technology">Technology</a><a href="#pm-mechanics">Mechanics</a><a href="#pm-aesthetics">Aesthetics</a>
+</nav>
+
+<section class="paper" id="pm-story">
+<div class="lens">Story</div><h2 tabindex="-1">Why design a new Sales Score?</h2>
+<p class="lead">In a data-driven organization, sales reps optimize for exactly what is measured. If we only measure revenue, they will ignore basket size, product mix, and customer acquisition. We need a holistic metric.</p>
+<div class="sketch"><span>Revenue Only</span> → <span>Unbalanced Growth</span> → <span>Need Multi-Factor Score</span></div>
+<p class="check"><strong>Product Management Task.</strong> Define the business trade-off between short-term revenue and long-term customer coverage. Who is the primary user of this score? (Hint: Sales Managers).</p>
+</section>
+
+<section class="paper" id="pm-technology" hidden>
+<div class="lens">Technology</div><h2 tabindex="-1">From ERP to the Score Engine</h2>
+<p class="lead">How we translate raw SAP transactions into a normalized, fair score. We must filter out noise (e.g., invalid SRs, zero-weight returns) and establish a clean data pipeline before calculating points.</p>
+<div class="sketch"><span>Filter Channel 31 & Valid IDs</span> → <span>Group by Plant/Branch/SR</span> → <span>Calculate S1-S4 Metrics</span></div>
+<p class="check"><strong>Product Management Task.</strong> Trace the data flow. Why is it critical to exclude records without a document date or positive weights before aggregation?</p>
+</section>
+
+<section class="paper" id="pm-mechanics" hidden>
+<div class="lens">Mechanics</div><h2 tabindex="-1">How do the metrics collide?</h2>
+<p class="lead">The final score is multiplicative, not additive. This means a zero in any category (e.g., no invoices) results in a zero overall. We normalize performance nationally using a rank-based square root curve.</p>
+<div class="sketch"><span>S1: Contribution</span> × <span>S2: Basket</span> × <span>S3: LPI</span> × <span>S4: Coverage</span></div>
+<p class="check"><strong>Product Management Task.</strong> Review the weights: Alpha (1.0), Beta (0.078), Gamma (0.01), Delta (0.012). Why multiply by 3 in the final formula? What happens if we change Beta to 0.5?</p>
+</section>
+
+<section class="paper" id="pm-aesthetics" hidden>
+<div class="lens">Aesthetics</div><h2 tabindex="-1">The Manager's Dashboard</h2>
+<p class="lead">How the player sees their score and actionable insights. The dashboard must not just show the final number, but break it down so the user knows exactly which lever to pull next month.</p>
+<div class="sketch"><span>Final Score</span> → <span>Breakdown (S1-S4)</span> → <span>National Percentile</span></div>
+<p class="check"><strong>Product Management Task.</strong> Design a visual indicator that shows an SR if they are underperforming on "Basket Size" versus "Customer Coverage".</p>
+</section>
+
+<footer><button id="business-prev">Previous</button><output id="business-counter" aria-live="polite"></output><button id="business-next">Next</button></footer>
+</div>
+
+<!-- PLAY DECK (Sales Rep Guide) -->
+<div id="play-deck" hidden>
+<nav id="play-tabs" aria-label="Slides">
+<a href="#play-story">The Mission</a><a href="#play-technology">The Rules</a><a href="#play-mechanics">The Levers</a><a href="#play-aesthetics">The Rewards</a>
+</nav>
+
+<section class="paper" id="play-story">
+<div class="lens">The Mission</div><h2 tabindex="-1">Welcome to the Score Engine.</h2>
+<p class="lead">Revenue is just the starting line. Your Final Score determines your monthly rewards, bonuses, and ranking. It’s a multiplier game—not an addition game. If any score is zero, your whole score is zero.</p>
+<div class="sketch"><span>Revenue</span> → <span>Final Score</span> → <span>Rewards</span></div>
+<p class="check"><strong>Action Item.</strong> Your goal this month is to maximize your Final Score by balancing four specific KPIs: Contribution, Basket, LPI, and Coverage.</p>
+</section>
+
+<section class="paper" id="play-technology" hidden>
+<div class="lens">The Rules</div><h2 tabindex="-1">Make Sure Your Sales Count.</h2>
+<p class="lead">The system only looks at specific transactions to calculate your score. If your sales don't meet these criteria, they won't count toward your monthly score.</p>
+<div class="sketch"><span>Channel 31 Only</span> → <span>Positive Weight</span> → <span>Valid SR ID</span></div>
+<p class="check"><strong>Action Item.</strong> Double-check your orders. Ensure the Distribution Channel is 31, both Delivered and Ordered weights are greater than zero, and the Sales Document Date is present.</p>
+</section>
+
+<section class="paper" id="play-mechanics" hidden>
+<div class="lens">The Levers</div><h2 tabindex="-1">How to optimize your score.</h2>
+<p class="lead">You have four levers to pull. Your performance is ranked against every other SR in the country, so you need to push these numbers as high as possible relative to your peers.</p>
+<div class="sketch"><span>S1: Sub-Cat Mix</span> <span>S2: Avg Drop Size</span> <span>S3: Lines per Invoice</span> <span>S4: Customer Growth</span></div>
+<p class="check"><strong>Action Item.</strong> <br>• <strong>Basket (S2):</strong> Bundle products to increase your average kg per customer drop.<br>• <strong>LPI (S3):</strong> Add more materials to a single invoice.<br>• <strong>Coverage (S4):</strong> Find new customers (over 10kg) or grow existing ones to beat last month's coverage.<br>• <strong>Contribution (S1):</strong> Don't just sell one sub-category; diversify your mix.</p>
+</section>
+
+<section class="paper" id="play-aesthetics" hidden>
+<div class="lens">The Rewards</div><h2 tabindex="-1">Reading your Leaderboard.</h2>
+<p class="lead">Your dashboard shows your Final Score alongside the National Minimum and Maximum. If the gap between Min and Max is small, every tiny improvement matters.</p>
+<div class="sketch"><span>Your Score</span> vs <span>National Min/Max</span></div>
+<p class="check"><strong>Action Item.</strong> Look at your "Coverage Diff %". If it's negative, your Customer Score drops to the baseline. Prioritize getting one new customer to beat last month's coverage and instantly boost your multiplier.</p>
+</section>
+
+<footer><button id="play-prev">Previous</button><output id="play-counter" aria-live="polite"></output><button id="play-next">Next</button></footer>
+</div>
+
+</details>
+</main>
+<footer class="ribbon">
+<span>Slide Center / December 2026 Pre-production</span>
+<a href="https://hamidreza-mohammadiha.github.io/Me/">Home page</a>
+</footer>
+<script>
+// Prototype Deck Logic
+const slides = [...document.querySelectorAll('#deck .paper')];
+const links = [...document.querySelectorAll('#slide-tabs a')];
+const previous = document.querySelector('#prev');
+const next = document.querySelector('#next');
+const counter = document.querySelector('#counter');
+
+// Business Deck Logic
+const businessSlides = [...document.querySelectorAll('#business-deck .paper')];
+const businessLinks = [...document.querySelectorAll('#business-tabs a')];
+const businessPrevious = document.querySelector('#business-prev');
+const businessNext = document.querySelector('#business-next');
+const businessCounter = document.querySelector('#business-counter');
+
+// Play Deck Logic
+const playSlides = [...document.querySelectorAll('#play-deck .paper')];
+const playLinks = [...document.querySelectorAll('#play-tabs a')];
+const playPrevious = document.querySelector('#play-prev');
+const playNext = document.querySelector('#play-next');
+const playCounter = document.querySelector('#play-counter');
+
+// Global Elements
+const library = document.querySelector('#library');
+const simulations = document.querySelector('#simulations');
+const deck = document.querySelector('#deck');
+const business = document.querySelector('#business');
+const businessDeck = document.querySelector('#business-deck');
+const play = document.querySelector('#play');
+const playDeck = document.querySelector('#play-deck');
+
+let index = 0;
+let businessIndex = 0;
+let playIndex = 0;
+
+function render(focus = false) {
+  const hash = location.hash;
+  
+  // Determine which deck to show
+  const isBusiness = hash.startsWith('#pm-');
+  const isPlay = hash.startsWith('#play-');
+  
+  businessDeck.hidden = !isBusiness;
+  playDeck.hidden = !isPlay;
+  deck.hidden = isBusiness || isPlay;
+
+  if (isBusiness) {
+    library.open = true;
+    business.open = true;
+    play.open = false;
+    simulations.open = false;
+    
+    const target = businessSlides.findIndex(slide => '#' + slide.id === hash);
+    if (target !== -1) businessIndex = target;
+    
+    businessSlides.forEach((slide, i) => {
+      slide.hidden = i !== businessIndex;
+      if (i === businessIndex) businessLinks[i].setAttribute('aria-current', 'page');
+      else businessLinks[i].removeAttribute('aria-current');
+    });
+    
+    businessCounter.textContent = (businessIndex + 1) + ' / ' + businessSlides.length;
+    businessPrevious.disabled = businessIndex === 0;
+    businessNext.disabled = businessIndex === businessSlides.length - 1;
+    if (focus && target !== -1) businessSlides[businessIndex].querySelector('h2').focus({preventScroll:true});
+    
+  } else if (isPlay) {
+    library.open = true;
+    play.open = true;
+    business.open = false;
+    simulations.open = false;
+    
+    const target = playSlides.findIndex(slide => '#' + slide.id === hash);
+    if (target !== -1) playIndex = target;
+    
+    playSlides.forEach((slide, i) => {
+      slide.hidden = i !== playIndex;
+      if (i === playIndex) playLinks[i].setAttribute('aria-current', 'page');
+      else playLinks[i].removeAttribute('aria-current');
+    });
+    
+    playCounter.textContent = (playIndex + 1) + ' / ' + playSlides.length;
+    playPrevious.disabled = playIndex === 0;
+    playNext.disabled = playIndex === playSlides.length - 1;
+    if (focus && target !== -1) playSlides[playIndex].querySelector('h2').focus({preventScroll:true});
+    
+  } else {
+    // Prototype Deck
+    const target = slides.findIndex(slide => '#' + slide.id === hash);
+    if (target !== -1) {
+      library.open = true;
+      simulations.open = true;
+      business.open = false;
+      play.open = false;
+      deck.hidden = false;
+      index = target;
+    } else {
+      deck.hidden = true;
+    }
+    
+    slides.forEach((slide, i) => {
+      slide.hidden = i !== index;
+      if (i === index) links[i].setAttribute('aria-current', 'page');
+      else links[i].removeAttribute('aria-current');
+    });
+    
+    counter.textContent = (index + 1) + ' / ' + slides.length;
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    if (focus && target !== -1) slides[index].querySelector('h2').focus({preventScroll:true});
+  }
+}
+
+function move(offset, deckType) {
+  if (deckType === 'business') {
+    const slide = businessSlides[businessIndex + offset];
+    if (slide) location.hash = slide.id;
+  } else if (deckType === 'play') {
+    const slide = playSlides[playIndex + offset];
+    if (slide) location.hash = slide.id;
+  } else {
+    const slide = slides[index + offset];
+    if (slide) location.hash = slide.id;
+  }
+}
+
+previous.onclick = () => move(-1, 'proto');
+next.onclick = () => move(1, 'proto');
+businessPrevious.onclick = () => move(-1, 'business');
+businessNext.onclick = () => move(1, 'business');
+playPrevious.onclick = () => move(-1, 'play');
+playNext.onclick = () => move(1, 'play');
+
+window.addEventListener('hashchange', () => render(true));
+
+window.addEventListener('keydown', event => {
+  const hash = location.hash;
+  const isBusiness = hash.startsWith('#pm-');
+  const isPlay = hash.startsWith('#play-');
+  
+  if (isBusiness && !business.open) return;
+  if (isPlay && !play.open) return;
+  if (!isBusiness && !isPlay && (!simulations.open || deck.hidden)) return;
+  
+  if (event.key === 'ArrowLeft') {
+    if (isBusiness) move(-1, 'business');
+    else if (isPlay) move(-1, 'play');
+    else move(-1, 'proto');
+  }
+  if (event.key === 'ArrowRight') {
+    if (isBusiness) move(1, 'business');
+    else if (isPlay) move(1, 'play');
+    else move(1, 'proto');
+  }
+});
+
+// Initialize on load
+render();
+</script>
+</html>
