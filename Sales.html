@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دیدبان | ارزیابی فروش</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&family=Cinzel:wght@600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --p:#3b0d19;--p2:#5a1628;--g:#d4af37;--gl:#fbeea2;--bg:#120509;--txt:#fffaf4;--mut:#c9b1ba;
+  --line:rgba(212,175,55,.28);--shadow:0 14px 35px #0008;
+  --fa:'Vazirmatn',Tahoma,sans-serif;--en:'Montserrat',Arial,sans-serif;--display:'Cinzel',serif;
+  --radius:18px;--card-radius:14px;color-scheme:dark;
+}
+html{font-size:14px}
+body{
+  background:radial-gradient(circle at 50% 0,#5b122866,transparent 34rem),linear-gradient(#120509,#0d0307);
+  color:var(--txt);font-family:var(--fa);min-height:100vh;-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.10;background-image:radial-gradient(#fff3 .6px,transparent .6px);background-size:7px 7px;z-index:0}
+.app{max-width:1600px;margin:0 auto;padding:16px clamp(10px,1.6vw,22px) 24px;position:relative;z-index:1;width:100%;flex:1;display:flex;flex-direction:column}
+
+/* ── top bar ── */
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 20px;background:#1c080ed9;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:46px;height:46px;border:1.5px solid var(--g);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#5a1628,#21070e);color:var(--g);flex:none}
+.mark svg{width:22px;height:22px;display:block}
+.brand-text small{display:block;color:var(--gl);font:9px var(--en);letter-spacing:2px;text-transform:uppercase}
+.brand-text strong{display:block;font-size:17px;line-height:1.35;color:var(--txt)}
+.brand-text p{margin-top:2px;font-size:11px;color:var(--mut)}
+
+button{font:inherit;color:var(--gl);background:#2a0e16;border:1px solid rgba(212,175,55,.3);border-radius:9px;padding:6px 12px;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .15s}
+button:hover{background:var(--g);color:#2a0b12;border-color:var(--g)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+#load{background:linear-gradient(145deg,#d4af37,#b58e24);color:#2a0b12;border-color:var(--g);font-weight:700}
+#load:hover{filter:brightness(1.08);background:linear-gradient(145deg,#d4af37,#b58e24);color:#2a0b12}
+
+/* ── lead / notice ── */
+.lead{margin:16px 0;padding:14px 18px;background:linear-gradient(145deg,#350f1bcc,#1c080ef2);border:1px solid var(--line);border-inline-start:3px solid var(--g);border-radius:var(--card-radius);color:#d8c8ce;font-size:12.5px;line-height:2;box-shadow:var(--shadow)}
+.notice{color:#ff9a9a;font-size:12px;margin:0 0 8px;min-height:0}
+.notice:empty{display:none}
+
+/* ── layout ── */
+.workspace{direction:ltr;display:grid;grid-template-columns:212px minmax(0,1fr) 232px;gap:16px;align-items:start;margin-top:16px}
+.workspace>*{direction:rtl;min-width:0}
+.panel,.card{background:linear-gradient(145deg,#350f1bed,#1c080ef5);border:1px solid var(--line);border-radius:var(--card-radius);box-shadow:0 6px 18px #0005}
+.panel{padding:0 14px 14px;position:sticky;top:10px}
+.panel summary{list-style:none;cursor:pointer;color:var(--g);font-weight:700;font-size:13px;padding:12px 2px;border-bottom:1px solid var(--line);margin:0 -14px 12px;display:flex;justify-content:space-between;align-items:center}
+.panel summary::-webkit-details-marker{display:none}
+.panel summary::after{content:'⌄';color:var(--g);font-size:14px;transition:transform .2s}
+.panel[open] summary::after{transform:rotate(180deg)}
+.panel:not([open]) summary{border-bottom:0;margin-bottom:0}
+.panel:not([open]){padding-bottom:0}
+
+label{display:block;color:var(--mut);font-size:11px;margin:11px 0 4px}
+select,input:not([type=file]){width:100%;padding:7px 9px;border:1px solid rgba(212,175,55,.22);background:#190810;color:var(--txt);border-radius:9px;font:12px var(--fa);min-width:0;color-scheme:dark}
+select:focus,input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(212,175,55,.15)}
+option{background:#1c080e;color:var(--txt)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.actions{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.actions button{font-size:11px;padding:5px 9px}
+
+/* ── KPIs ── */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.kpis div{position:relative;padding:12px 15px;background:linear-gradient(145deg,#350f1bed,#1c080ef5);border:1px solid var(--line);border-radius:var(--card-radius);box-shadow:0 6px 18px #0005;overflow:hidden}
+.kpis div::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--g)}
+.kpis div:nth-child(2)::after{background:#a879c0}
+.kpis div:nth-child(3)::after{background:#657fb2}
+.kpis small{display:block;color:var(--mut);font-size:10.5px;margin-bottom:2px;line-height:1.5}
+.kpis b{display:block;direction:ltr;text-align:right;font:700 clamp(18px,2vw,24px) var(--en);color:var(--gl);font-variant-numeric:tabular-nums;line-height:1.4}
+
+/* ── cards ── */
+.card{padding:0 16px 14px;margin-bottom:14px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin:0 -16px 12px;border-bottom:1px solid var(--line);background:linear-gradient(#2a0e16,#210910)}
+.bar h2{font-size:14px;color:var(--g);display:flex;align-items:center;gap:8px;font-weight:700}
+.bar h2::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{font-size:10.5px;padding:4px 10px;border-radius:999px;background:#2a0e16;border:1px solid rgba(212,175,55,.25);color:var(--mut)}
+.chips button:hover{background:rgba(212,175,55,.16);color:var(--gl)}
+.chips button[aria-pressed=true]{background:linear-gradient(145deg,#d4af37,#b58e24);border-color:var(--g);color:#2a0b12;font-weight:700}
+.chips button[aria-pressed=true]:hover{background:linear-gradient(145deg,#d4af37,#b58e24);color:#2a0b12}
+#hint{display:block;color:var(--mut);font-size:11px;line-height:1.9;margin-top:6px;min-height:0}
+
+/* ── chart ── */
+.plot{direction:ltr;overflow:auto;position:relative;margin-top:8px;border-radius:10px}
+.plot svg{width:100%;display:block;min-width:300px}
+.plot circle,.plot rect,.plot path{cursor:pointer}
+.plot circle:hover{stroke:var(--g);stroke-width:3}
+.plot rect:hover,.plot path:hover{filter:brightness(1.18)}
+.empty{padding:42px 12px;text-align:center;color:var(--mut);font-size:12px;line-height:1.9}
+
+#legendBox{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.legend-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.legend-head strong{color:var(--g);font-size:11.5px}
+.legend-head small{color:var(--mut);font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:7px;max-height:150px;overflow:auto}
+.legend .lg{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:999px;padding:2px 9px;color:var(--txt);font-size:10.5px;line-height:1.8}
+.legend .lg:hover{background:#2a0e16;border-color:var(--line);color:var(--txt)}
+.legend .lg i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 1px #0006}
+.legend .lg[aria-pressed=false]{opacity:.35;text-decoration:line-through}
+
+/* ── table ── */
+.tabletools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.tabs{display:flex;gap:4px}
+.tabs button{font-size:11px;padding:5px 10px;background:#2a0e16;border-color:rgba(212,175,55,.22);color:var(--mut)}
+.tabs button[aria-pressed=true]{background:linear-gradient(145deg,#d4af37,#b58e24);color:#2a0b12;border-color:var(--g);font-weight:700}
+.tabs button[aria-pressed=true]:hover{background:linear-gradient(145deg,#d4af37,#b58e24);color:#2a0b12}
+.tabletools .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tabletools small{color:var(--mut);font-size:11px}
+.scroll{overflow:auto;max-height:460px;border:1px solid rgba(212,175,55,.18);border-radius:10px;background:#160710}
+.scroll table{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;white-space:nowrap}
+.scroll th,.scroll td{padding:7px 10px;text-align:right;border-bottom:1px solid rgba(212,175,55,.10)}
+.scroll th{position:sticky;top:0;background:#2a0e16;color:var(--gl);z-index:1;font-weight:700}
+.scroll td{color:#e8dde0}
+.scroll tbody tr:nth-child(even){background:#1b0810}
+.scroll tbody tr:hover{background:#2c1018}
+.pages{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.pages small{color:var(--mut);font-size:11px}
+.pages button{font-size:11px;padding:5px 11px}
+
+.tablecard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.tablecard>summary::-webkit-details-marker{display:none}
+.tablecard>summary::after{content:'⌄';color:var(--g);font-size:15px;transition:transform .2s;margin-inline-start:8px}
+.tablecard[open]>summary::after{transform:rotate(180deg)}
+.tablecard:not([open]){padding-bottom:0}
+.tablecard:not([open])>summary{margin-bottom:0;border-bottom:0;border-radius:var(--card-radius)}
+
+/* ── tooltip ── */
+.tip{position:fixed;z-index:99;pointer-events:none;display:none;min-width:190px;max-width:270px;padding:10px 12px;background:linear-gradient(145deg,#3a101ceb,#1c080ef7);border:1px solid var(--g);border-radius:12px;box-shadow:0 16px 40px #000a;font-size:11.5px;line-height:1.75;direction:rtl}
+.tip-name{font-weight:700;color:var(--g);font-size:12.5px;margin-bottom:1px}
+.tip-sub{color:var(--mut);font-size:10.5px;margin-bottom:5px}
+.tip-row{display:flex;justify-content:space-between;gap:12px}
+.tip-row span{color:var(--mut)}
+.tip-row b{color:var(--gl);font-weight:600;direction:ltr;font-variant-numeric:tabular-nums;text-align:left}
+.tip-row b.fa{direction:rtl;text-align:right;font-family:var(--fa);font-weight:600}
+
+/* ── footer ── */
+.footer{text-align:center;color:var(--g);font:11px var(--en);padding:22px 0 6px;direction:ltr;letter-spacing:2px;margin-top:auto;opacity:.8}
+
+/* ── responsive ── */
+@media(max-width:1100px){
+  .workspace{grid-template-columns:minmax(0,1fr) 205px}
+  .panel.settings{grid-column:1/-1;position:static}
+  .panel.settings[open] .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}
+}
+@media(max-width:820px){
+  .top{padding:10px 14px;flex-direction:column;align-items:stretch;gap:10px}
+  .brand{justify-content:center}
+}
+@media(max-width:760px){
+  .workspace{display:flex;flex-direction:column;gap:10px}
+  .workspace>*{width:100%}
+  .panel{position:static;padding:0 12px 12px}
+  .settings{order:0}.filters{order:1}.center{order:2}
+  .panel.settings[open] .fields,.filters .fields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .kpis{gap:6px}
+  .kpis div{padding:9px 10px}
+  .kpis b{font-size:18px}
+  .card{padding:0 11px 12px}
+  .bar{margin:0 -11px 10px;padding:10px 12px}
+  .brand-text strong{font-size:15px}
+  .mark{width:38px;height:38px}
+  .footer{font-size:9px;letter-spacing:1px}
+}
+@media(max-width:400px){
+  .panel.settings[open] .fields,.filters .fields{grid-template-columns:1fr}
+  .brand-text strong{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="12" width="3" height="9" fill="currentColor"/><rect x="10.5" y="7" width="3" height="14" fill="currentColor"/><rect x="18" y="3" width="3" height="18" fill="currentColor"/></svg>
+      </span>
+      <div class="brand-text">
+        <small>Daily Watch</small>
+        <strong>کاوشگر عملکرد فروش</strong>
+        <p id="source">داده‌ای بارگذاری نشده است</p>
+      </div>
+    </div>
+    <button id="load" type="button">↑ بارگذاری اکسل</button>
+    <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
+  </header>
+
+  <p class="lead">
+    این داشبورد عملکرد فروش را از یک فایل اکسل می‌خواند و به شما امکان می‌دهد درآمد، امتیاز نهایی و درصد مشارکت کارشناسان فروش را بر پایه ماه، شعبه و سطح گزارش بررسی کنید؛ می‌توانید شاخص، نوع تحلیل و تفکیک گروهی نمودار را تغییر دهید، دامنه داده را با فیلترهای ماه، شعبه، بازیکن، جست‌وجو و بازه رتبه محدود کنید، برای دیدن پروفایل کامل هر رکورد نشانگر را روی نقاط نمودار نگه دارید، با کلیک روی هر عنوان در راهنمای نمودار آن خط را پنهان یا نمایش دهید و در پایان از جدول تحلیل خروجی CSV بگیرید.
+  </p>
+
+  <p class="notice" role="alert" id="error"></p>
+
+  <div class="workspace">
+
+    <details open class="panel settings">
+      <summary>تنظیم نمودار</summary>
+      <div class="fields">
+        <div><label for="metric">شاخص</label><select id="metric"></select></div>
+        <div><label for="view">نوع تحلیل</label><select id="view"></select></div>
+        <div><label for="group">تفکیک بر اساس</label><select id="group"></select></div>
+        <div id="axes" hidden>
+          <label for="axisX">محور افقی (X)</label><select id="axisX"></select>
+          <label for="axisY">محور عمودی (Y)</label><select id="axisY"></select>
+          <button id="revScore" type="button" style="margin-top:8px">رابطه درآمد و امتیاز</button>
+        </div>
+        <div id="limitWrap"><label for="limit">حداکثر گروه‌های نمایان</label><select id="limit"></select></div>
+      </div>
+    </details>
+
+    <section class="center">
+      <div id="kpis" class="kpis"></div>
+
+      <article class="card">
+        <div class="bar"><h2 id="title"></h2></div>
+        <div id="chips" class="chips"></div>
+        <small id="hint"></small>
+        <div class="plot" id="plot"></div>
+        <div id="legendBox">
+          <div class="legend-head">
+            <strong>راهنمای نمودار</strong>
+            <small>نشانگر را روی نقاط نگه دارید؛ برای پنهان/نمایش هر خط روی راهنما کلیک کنید.</small>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </article>
+
+      <details class="card tablecard" id="tableCard">
+        <summary class="bar"><h2>جدول تحلیل</h2></summary>
+        <div class="tabletools">
+          <div class="tabs">
+            <button id="values" type="button" aria-pressed="true">مقادیر نمودار</button>
+            <button id="records" type="button" aria-pressed="false">رکوردهای منبع</button>
+          </div>
+          <div class="right">
+            <small id="count"></small>
+            <button id="export" type="button">↓ دریافت CSV</button>
+          </div>
+        </div>
+        <div class="scroll" id="table"></div>
+        <div class="pages">
+          <button id="prev" type="button">قبلی</button>
+          <small id="page"></small>
+          <button id="next" type="button">بعدی</button>
+        </div>
+      </details>
+    </section>
+
+    <details open class="panel filters">
+      <summary id="filterTitle">فیلترها و ریزکاوی</summary>
+      <div class="fields">
+        <div><label for="from">از ماه</label><select id="from"></select></div>
+        <div><label for="to">تا ماه</label><select id="to"></select></div>
+        <div><label for="role">سطح گزارش</label><select id="role"></select></div>
+        <div><label for="branch">شعبه یا قلمرو ثبت‌شده</label><select id="branch"></select></div>
+        <div>
+          <label>مقایسه بازیکنان</label>
+          <details id="picker">
+            <summary id="pickLabel">همه بازیکنان</summary>
+            <button id="allPlayers" type="button">نمایش همه</button>
+            <div id="playerList"></div>
+          </details>
+        </div>
+        <div><label for="q">جست‌وجوی نام یا شناسه</label><input id="q" type="search"></div>
+        <div><label for="vac">وضعیت پست</label><select id="vac"></select></div>
+        <div><label for="ranked">وضعیت رتبه</label><select id="ranked"></select></div>
+        <div>
+          <label for="rmin">بازه رتبه</label>
+          <div class="pair">
+            <input id="rmin" type="number" min="1" placeholder="از">
+            <input id="rmax" type="number" min="1" aria-label="تا رتبه" placeholder="تا">
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="back" type="button">↶ بازگشت</button>
+        <button id="clear" type="button">پاک‌کردن فیلترها</button>
+      </div>
+    </details>
+
+  </div>
+
+  <footer class="footer">DAILY WATCH · SALES INTELLIGENCE</footer>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script type="application/json" id="payload">[]</script>
+
+<script>
+(function(){
+'use strict';
+
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const PALETTE = ['#d4af37','#7dd3c0','#a879c0','#7f9fd6','#e8a15a','#e77fa8','#4c8c82','#fbeea2','#c9b1ba','#8ab4f8','#f2c14e','#9ae6b4'];
+const C_GRID='rgba(212,175,55,.10)', C_AXIS='rgba(212,175,55,.38)', C_TXT='#c9b1ba', C_TXT2='#fbeea2';
+
+/* Persian header → canonical key */
+const ALIASES = new Map(Object.entries({
+  'تاریخ':'Month','ماه':'YearMonth','شناسه بازیکن':'Player ID','کد پرسنلی':'Personnel ID',
+  'نام بازیکن':'Player Name','نقش':'Role','قلمرو ثبت‌شده':'Branch','تعداد شعب':'Branch Count',
+  'پست خالی':'IS VACANT','نمایندگان تخصیصی':'Assigned SR Count','نمایندگان فعال':'Active SR Count',
+  'مشارکت (%)':'Participation %','درآمد (ریال)':'Revenue','میانگین امتیاز SR':'Average SR Score',
+  'مجموع امتیاز SR':'Sum SR Score','امتیاز نهایی':'Final Score','رتبه SR':'SR Rank','رتبه CR':'CR Rank',
+  'رتبه SV':'SV Rank','رتبه ASM':'ASM Rank','سرپرستان تخصیصی':'Assigned SV Count',
+  'سرپرستان فعال':'Active SV Count','میانگین امتیاز SV':'Average SV Score'
+}));
+const canon = h => {
+  const s = String(h == null ? '' : h).replace(/\uFEFF/g,'').replace(/\s+/g,' ').trim();
+  return ALIASES.get(s) || s;
+};
+
+const COLS = {
+  ym:'YearMonth', name:'Player Name', pid:'Player ID', role:'Role', branch:'Branch',
+  vac:'IS VACANT', part:'Participation %', revenue:'Revenue', avgScore:'Average SR Score',
+  sumScore:'Sum SR Score', finalScore:'Final Score', rank:'_rank', activeSR:'Active SR Count'
+};
+const NUMCOLS = new Set(['Branch Count','IS VACANT','Assigned SR Count','Active SR Count','Participation %',
+  'Revenue','Average SR Score','Sum SR Score','Final Score','SR Rank','CR Rank','SV Rank','ASM Rank',
+  'Assigned SV Count','Active SV Count','Average SV Score']);
+const RANKCOLS = ['SR Rank','CR Rank','SV Rank','ASM Rank'];
+
+const METRICS = [
+  {k:'revenue',  label:'درآمد',            col:'Revenue',            agg:'sum', fmt:'money'},
+  {k:'final',    label:'امتیاز نهایی',      col:'Final Score',        agg:'avg', fmt:'score'},
+  {k:'avgScore', label:'میانگین امتیاز SR', col:'Average SR Score',   agg:'avg', fmt:'score'},
+  {k:'sumScore', label:'مجموع امتیاز SR',   col:'Sum SR Score',       agg:'avg', fmt:'score'},
+  {k:'part',     label:'درصد مشارکت',       col:'Participation %',    agg:'avg', fmt:'pct'},
+  {k:'activeSR', label:'تعداد SR فعال',     col:'Active SR Count',    agg:'avg', fmt:'num'},
+  {k:'rank',     label:'رتبه (سطح مربوطه)', col:'_rank',              agg:'avg', fmt:'num'}
+];
+const VIEWS = [
+  {k:'trend',   label:'روند ماهانه'},
+  {k:'bars',    label:'مقایسه گروهی'},
+  {k:'rank',    label:'رتبه‌بندی گروه‌ها'},
+  {k:'share',   label:'سهم گروه‌ها'},
+  {k:'scatter', label:'پراکندگی (X و Y)'}
+];
+const GROUPS = [
+  {k:'name',   label:'بازیکن', col:'Player Name'},
+  {k:'branch', label:'شعبه',   col:'Branch'},
+  {k:'role',   label:'سطح',    col:'Role'},
+  {k:'month',  label:'ماه',    col:'YearMonth'}
+];
+
+let ROWS = [];
+let LAST = {rows:[], model:null};
+let booted = false;
+const hidden = new Set();
+const state = {page:1, perPage:25, tab:'values'};
+const hist = [];
+
+/* ---------- helpers ---------- */
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (r,c) => { const v=r[c]; if(v===''||v==null) return null; const n=Number(v); return isFinite(n)?n:null; };
+const uniq = c => [...new Set(ROWS.map(r=>r[c]).filter(v=>v!==''&&v!=null))];
+const clip = (s,n) => { s=String(s==null?'':s); return s.length>n ? s.slice(0,n-1)+'…' : s; };
+
+const NF0 = new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const NF2 = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+function fmt(v, kind){
+  if(v==null || !isFinite(v)) return '—';
+  if(kind==='money'){
+    const a = Math.abs(v);
+    if(a >= 1e9) return NF2.format(v/1e9)+' B';
+    if(a >= 1e6) return NF2.format(v/1e6)+' M';
+    if(a >= 1e3) return NF2.format(v/1e3)+' K';
+    return NF0.format(v);
+  }
+  if(kind==='score') return Number(v).toFixed(3);
+  if(kind==='pct')   return NF2.format(v*100)+'%';
+  return NF2.format(v);
+}
+function el(tag, attrs, text){
+  const n = document.createElementNS(NS, tag);
+  for(const k in attrs) n.setAttribute(k, attrs[k]);
+  if(text != null) n.textContent = text;
+  return n;
+}
+function err(msg){ $('error').textContent = msg || ''; }
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function showTip(html, ev){
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  moveTip(ev);
+}
+function moveTip(ev){
+  const pad = 14;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  const r = tip.getBoundingClientRect();
+  if(x + r.width  > window.innerWidth  - 8) x = ev.clientX - r.width  - pad;
+  if(y + r.height > window.innerHeight - 8) y = ev.clientY - r.height - pad;
+  tip.style.left = Math.max(8, x) + 'px';
+  tip.style.top  = Math.max(8, y) + 'px';
+}
+function hideTip(){ tip.style.display = 'none'; }
+function bindTip(node, htmlFn){
+  node.addEventListener('mouseenter', e => showTip(htmlFn(), e));
+  node.addEventListener('mousemove', moveTip);
+  node.addEventListener('mouseleave', hideTip);
+}
+function tipHtml({title, sub, metricLabel, metricValue, rows}){
+  let h = `<div class="tip-name">${esc(title)}</div>`;
+  if(sub) h += `<div class="tip-sub">${esc(sub)}</div>`;
+  if(metricLabel) h += `<div class="tip-row"><span>${esc(metricLabel)}</span><b>${esc(metricValue)}</b></div>`;
+
+  if(rows && rows.length){
+    if(rows.length > 1){
+      h += `<div class="tip-row"><span>تعداد رکورد</span><b>${rows.length}</b></div>`;
+      const rev = rows.reduce((a,x) => a + (num(x, COLS.revenue) || 0), 0);
+      h += `<div class="tip-row"><span>جمع درآمد</span><b>${fmt(rev,'money')}</b></div>`;
+      const parts = rows.map(x => num(x, COLS.part)).filter(v => v != null);
+      if(parts.length){
+        const p = parts.reduce((a,b) => a+b, 0) / parts.length;
+        h += `<div class="tip-row"><span>میانگین مشارکت</span><b>${fmt(p,'pct')}</b></div>`;
+      }
+    } else {
+      const r = rows[0];
+      if(r[COLS.branch]) h += `<div class="tip-row"><span>شعبه</span><b class="fa">${esc(r[COLS.branch])}</b></div>`;
+      if(r[COLS.role])   h += `<div class="tip-row"><span>سطح</span><b class="fa">${esc(r[COLS.role])}</b></div>`;
+      if(r[COLS.pid])    h += `<div class="tip-row"><span>شناسه</span><b>${esc(r[COLS.pid])}</b></div>`;
+      const rev = num(r, COLS.revenue);
+      if(rev != null)    h += `<div class="tip-row"><span>درآمد</span><b>${fmt(rev,'money')}</b></div>`;
+      const part = num(r, COLS.part);
+      if(part != null)   h += `<div class="tip-row"><span>مشارکت</span><b>${fmt(part,'pct')}</b></div>`;
+      const rk = num(r, COLS.rank);
+      if(rk != null)     h += `<div class="tip-row"><span>رتبه</span><b>${NF0.format(rk)}</b></div>`;
+    }
+  }
+  return h;
+}
+
+/* ---------- data ---------- */
+function setData(arr){
+  ROWS = [];
+  if(Array.isArray(arr) && arr.length > 1){
+    const head = arr[0].map(canon);
+    for(let i=1;i<arr.length;i++){
+      const raw = arr[i];
+      if(!raw || !raw.length) continue;
+      const o = {};
+      head.forEach((h,j) => {
+        let v = raw[j];
+        if(v == null) v = '';
+        if(typeof v === 'string') v = v.trim();
+        if(NUMCOLS.has(h)){
+          const n = Number(v);
+          v = (v === '' || !isFinite(n)) ? '' : n;
+        }
+        o[h] = v;
+      });
+      if(!o[COLS.name] && (o[COLS.pid] === '' || o[COLS.pid] == null)) continue;
+      ROWS.push(o);
+    }
+  }
+
+  const parts = ROWS.map(r => r[COLS.part]).filter(v => typeof v === 'number');
+  if(parts.length && Math.max(...parts) > 1.5){
+    ROWS.forEach(r => { if(typeof r[COLS.part] === 'number') r[COLS.part] = r[COLS.part] / 100; });
+  }
+
+  ROWS.forEach(r => {
+    const v = RANKCOLS.map(c => r[c]).find(x => x !== '' && x != null);
+    r['_rank'] = v == null ? '' : v;
+  });
+
+  hidden.clear();
+  const first = !booted && ROWS.length > 0;
+  if(ROWS.length > 0) booted = true;
+  buildAll(first ? {role:'SR'} : null);
+}
+
+/* ---------- model ---------- */
+function aggregate(rows, m){
+  const vals = rows.map(r => num(r, m.col)).filter(v => v != null);
+  if(!vals.length) return null;
+  const sum = vals.reduce((a,b) => a+b, 0);
+  return m.agg === 'sum' ? sum : sum / vals.length;
+}
+
+function buildModel(rows){
+  const m = METRICS.find(x => x.k === $('metric').value) || METRICS[0];
+  const view = $('view').value;
+  const g = GROUPS.find(x => x.k === $('group').value) || GROUPS[0];
+  const limit = Math.max(1, Number($('limit').value) || 8);
+
+  if(view === 'scatter'){
+    const mx = METRICS.find(x => x.k === $('axisX').value) || METRICS[0];
+    const my = METRICS.find(x => x.k === $('axisY').value) || METRICS[1];
+    const points = rows
+      .map(r => ({x:num(r,mx.col), y:num(r,my.col), g:r[g.col]||'—', label:r[COLS.name]||'', row:r}))
+      .filter(p => p.x != null && p.y != null);
+    const counts = new Map();
+    points.forEach(p => counts.set(p.g, (counts.get(p.g) || 0) + 1));
+    const top = [...counts.entries()].sort((a,b) => b[1]-a[1]).slice(0, limit).map(e => e[0]);
+    const series = top.map((n,i) => ({name:n, color: PALETTE[i % PALETTE.length]}));
+    return {type:'scatter', points, series, metric:m, mx, my, group:g};
+  }
+
+  const map = new Map();
+  rows.forEach(r => {
+    const k = r[g.col] || '—';
+    if(!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+
+  const items = [...map.entries()]
+    .map(([name, rs]) => ({name, value:aggregate(rs,m), rows:rs}))
+    .filter(i => i.value != null);
+
+  items.sort((a,b) => m.k === 'rank' ? a.value - b.value : b.value - a.value);
+
+  if(view === 'trend'){
+    const months = [...new Set(rows.map(r => r[COLS.ym]))].filter(Boolean).sort();
+    const series = items.slice(0, limit).map((it,i) => {
+      const meta = months.map(mm => (map.get(it.name) || []).filter(r => r[COLS.ym] === mm));
+      const values = meta.map(rs => rs.length ? aggregate(rs, m) : null);
+      return {name:it.name, color: PALETTE[i % PALETTE.length], values, meta};
+    });
+    return {type:'trend', labels: months, series, metric:m, group:g};
+  }
+
+  const shown = items.slice(0, limit).map((it,i) => ({...it, color: PALETTE[i % PALETTE.length]}));
+  const total = shown.reduce((a,b) => a + (b.value || 0), 0);
+  return {
+    type: view === 'share' ? 'share' : view === 'rank' ? 'rank' : 'bars',
+    items: shown, total, metric:m, group:g
+  };
+}
+
+/* ---------- visibility helpers ---------- */
+const visibleSeries = () => (LAST.model && LAST.model.series ? LAST.model.series.filter(s => !hidden.has(s.name)) : []);
+const visibleItems  = () => (LAST.model && LAST.model.items  ? LAST.model.items.filter(i => !hidden.has(i.name)) : []);
+const visiblePoints = () => (LAST.model && LAST.model.points ? LAST.model.points.filter(p => !hidden.has(p.g)) : []);
+
+/* ---------- charts ---------- */
+const W = 920, H = 360, PAD = {t:22, r:18, b:56, l:78};
+
+function renderChart(model, rowCount){
+  const plot = $('plot');
+  plot.innerHTML = '';
+  hideTip();
+  $('title').textContent = titleText(model);
+
+  if(!ROWS.length){
+    plot.innerHTML = '<div class="empty">هنوز داده‌ای بارگذاری نشده است؛ با دکمه «بارگذاری اکسل» فایل خود را انتخاب کنید.</div>';
+    return;
+  }
+  if(!rowCount){
+    plot.innerHTML = '<div class="empty">هیچ رکوردی با فیلترهای فعلی پیدا نشد.</div>';
+    return;
+  }
+
+  const svg = el('svg', {viewBox:`0 0 ${W} ${H}`, role:'img', 'aria-label':'نمودار تحلیل'});
+
+  if(model.type === 'trend'){
+    const series = model.series.filter(s => !hidden.has(s.name));
+    if(!series.length){
+      plot.innerHTML = '<div class="empty">همه خطوط پنهان شده‌اند؛ از راهنمای نمودار یکی را فعال کنید.</div>';
+      return;
+    }
+    drawTrend(svg, model.labels, series, model.metric);
+  } else if(model.type === 'scatter'){
+    const points = model.points.filter(p => !hidden.has(p.g));
+    if(!points.length){
+      plot.innerHTML = '<div class="empty">همه گروه‌ها پنهان شده‌اند؛ از راهنمای نمودار یکی را فعال کنید.</div>';
+      return;
+    }
+    drawScatter(svg, {...model, points});
+  } else {
+    const items = model.items.filter(i => !hidden.has(i.name));
+    if(!items.length){
+      plot.innerHTML = '<div class="empty">همه گروه‌ها پنهان شده‌اند؛ از راهنمای نمودار یکی را فعال کنید.</div>';
+      return;
+    }
+    const total = items.reduce((a,b) => a + (b.value || 0), 0);
+    if(model.type === 'bars')       drawBars(svg, items, model.metric);
+    else if(model.type === 'rank')  drawRank(svg, items, model.metric);
+    else if(model.type === 'share') drawShare(svg, items, total, model.metric);
+  }
+
+  plot.appendChild(svg);
+}
+
+function titleText(model){
+  const v = VIEWS.find(x => x.k === $('view').value) || VIEWS[0];
+  const g = GROUPS.find(x => x.k === $('group').value) || GROUPS[0];
+  return v.label + ' ' + model.metric.label + ' — تفکیک بر اساس ' + g.label;
+}
+
+function drawTrend(svg, labels, series, metric){
+  const x0=PAD.l, x1=W-PAD.r, y0=H-PAD.b, y1=PAD.t;
+  const vals = series.flatMap(s => s.values).filter(v => v != null);
+  if(!vals.length) return;
+  let max = Math.max(...vals);
+  let min = metric.fmt === 'money' ? 0 : Math.min(...vals);
+  if(min === max) max = min + 1;
+
+  const yy = v => y0 - (v - min) / (max - min) * (y0 - y1);
+  const n = labels.length;
+  const xx = i => n === 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0) / (n - 1);
+
+  for(let i=0;i<=4;i++){
+    const v = min + (max - min) * i / 4, y = yy(v);
+    svg.appendChild(el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C_GRID,'stroke-width':1}));
+    svg.appendChild(el('text',{x:x0-10,y:y+4,'text-anchor':'end','font-size':10,fill:C_TXT}, fmt(v,metric.fmt)));
+  }
+  svg.appendChild(el('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:C_AXIS}));
+
+  labels.forEach((lb,i) => {
+    svg.appendChild(el('text',{x:xx(i),y:y0+18,'text-anchor':'middle','font-size':10,fill:C_TXT}, lb));
+  });
+
+  series.forEach(s => {
+    const pts = [], nodes = [];
+    s.values.forEach((v,i) => {
+      if(v == null) return;
+      const x = xx(i), y = yy(v);
+      pts.push([x,y]);
+      const c = el('circle',{cx:x,cy:y,r:4.5,fill:'#1c080e',stroke:s.color,'stroke-width':2.4});
+      bindTip(c, () => tipHtml({
+        title: s.name,
+        sub: labels[i],
+        metricLabel: metric.label,
+        metricValue: fmt(v, metric.fmt),
+        rows: s.meta ? s.meta[i] : null
+      }));
+      nodes.push(c);
+    });
+    if(pts.length > 1){
+      svg.appendChild(el('polyline',{
+        points: pts.map(p => p.join(',')).join(' '),
+        fill:'none', stroke:s.color, 'stroke-width':2.4,
+        'stroke-linejoin':'round', 'stroke-linecap':'round', 'stroke-opacity':.9
+      }));
+    }
+    nodes.forEach(n => svg.appendChild(n));
+  });
+}
+
+function drawBars(svg, items, metric){
+  const x0=PAD.l, x1=W-PAD.r, y0=H-PAD.b, y1=PAD.t;
+  const max = Math.max(...items.map(i => i.value), 0) || 1;
+  const n = items.length || 1;
+  const band = (x1 - x0) / n;
+  const bw = Math.min(70, band * 0.6);
+
+  for(let i=0;i<=4;i++){
+    const y = y0 - (y0 - y1) * i / 4;
+    svg.appendChild(el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C_GRID}));
+    svg.appendChild(el('text',{x:x0-10,y:y+4,'text-anchor':'end','font-size':10,fill:C_TXT}, fmt(max*i/4, metric.fmt)));
+  }
+  svg.appendChild(el('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:C_AXIS}));
+
+  items.forEach((it,i) => {
+    const cx = x0 + band * (i + 0.5);
+    const h = Math.max((it.value / max) * (y0 - y1), 2);
+    const rect = el('rect',{x:cx-bw/2,y:y0-h,width:bw,height:h,rx:6,fill:it.color});
+    bindTip(rect, () => tipHtml({
+      title: it.name, sub:'', metricLabel: metric.label,
+      metricValue: fmt(it.value, metric.fmt), rows: it.rows
+    }));
+    svg.appendChild(rect);
+    svg.appendChild(el('text',{x:cx,y:y0-h-7,'text-anchor':'middle','font-size':10,fill:C_TXT2}, fmt(it.value, metric.fmt)));
+    svg.appendChild(el('text',{x:cx,y:y0+18,'text-anchor':'middle','font-size':10,fill:C_TXT}, clip(it.name,16)));
+  });
+}
+
+function drawRank(svg, items, metric){
+  const x0=PAD.l+80, x1=W-PAD.r, y1=PAD.t+6, y0=H-PAD.b;
+  const max = Math.max(...items.map(i => i.value), 0) || 1;
+  const n = items.length || 1;
+  const band = (y0 - y1) / n;
+
+  items.forEach((it,i) => {
+    const cy = y1 + band * (i + 0.5);
+    const w = Math.max((it.value / max) * (x1 - x0), 2);
+    svg.appendChild(el('text',{x:x0-10,y:cy+4,'text-anchor':'end','font-size':10,fill:C_TXT}, clip(it.name,14)));
+    const rect = el('rect',{x:x0,y:cy-9,width:w,height:18,rx:5,fill:it.color});
+    bindTip(rect, () => tipHtml({
+      title: it.name, sub:'', metricLabel: metric.label,
+      metricValue: fmt(it.value, metric.fmt), rows: it.rows
+    }));
+    svg.appendChild(rect);
+    svg.appendChild(el('text',{x:x0+w+8,y:cy+4,'font-size':10,fill:C_TXT2}, fmt(it.value, metric.fmt)));
+  });
+  svg.appendChild(el('line',{x1:x0,x2:x0,y1:y1,y2:y0,stroke:C_AXIS}));
+}
+
+function drawShare(svg, items, total, metric){
+  const cx = W * 0.36, cy = H / 2;
+  const R = Math.min(W * 0.30, H * 0.42), r = R * 0.56;
+  let a0 = -Math.PI / 2;
+
+  items.forEach(it => {
+    const frac = total ? it.value / total : 0;
+    const a1 = a0 + frac * Math.PI * 2;
+    const large = (a1 - a0) > Math.PI ? 1 : 0;
+    const p = [
+      cx + R*Math.cos(a0), cy + R*Math.sin(a0),
+      cx + R*Math.cos(a1), cy + R*Math.sin(a1),
+      cx + r*Math.cos(a1), cy + r*Math.sin(a1),
+      cx + r*Math.cos(a0), cy + r*Math.sin(a0)
+    ].map(v => v.toFixed(2));
+    const path = el('path',{
+      d:`M${p[0]},${p[1]} A${R},${R} 0 ${large} 1 ${p[2]},${p[3]} L${p[4]},${p[5]} A${r},${r} 0 ${large} 0 ${p[6]},${p[7]} Z`,
+      fill: it.color
+    });
+    bindTip(path, () => tipHtml({
+      title: it.name, sub:(total ? ((it.value/total)*100).toFixed(1)+'% سهم' : ''),
+      metricLabel: metric.label, metricValue: fmt(it.value, metric.fmt), rows: it.rows
+    }));
+    svg.appendChild(path);
+    a0 = a1;
+  });
+
+  svg.appendChild(el('text',{x:cx,y:cy-2,'text-anchor':'middle','font-size':13,fill:C_TXT2,'font-weight':700}, fmt(total, metric.fmt)));
+  svg.appendChild(el('text',{x:cx,y:cy+18,'text-anchor':'middle','font-size':10,fill:C_TXT}, 'مجموع'));
+
+  items.forEach((it,i) => {
+    const y = 56 + i * 26;
+    if(y > H - 34) return;
+    svg.appendChild(el('rect',{x:W-250,y:y-9,width:12,height:12,rx:3,fill:it.color}));
+    svg.appendChild(el('text',{x:W-230,y:y+1,'font-size':11,fill:C_TXT}, clip(it.name,18)));
+    svg.appendChild(el('text',{x:W-80,y:y+1,'font-size':11,fill:C_TXT}, (total ? (it.value/total*100) : 0).toFixed(1)+'%'));
+  });
+}
+
+function drawScatter(svg, model){
+  const {points, series, mx, my} = model;
+  const x0=PAD.l, x1=W-PAD.r, y0=H-PAD.b, y1=PAD.t;
+
+  let xmin = Math.min(...points.map(p=>p.x)), xmax = Math.max(...points.map(p=>p.x));
+  let ymin = Math.min(...points.map(p=>p.y)), ymax = Math.max(...points.map(p=>p.y));
+  if(xmin === xmax){ xmin -= 1; xmax += 1; }
+  if(ymin === ymax){ ymin -= 1; ymax += 1; }
+
+  const px = v => x0 + (v - xmin) / (xmax - xmin) * (x1 - x0);
+  const py = v => y0 - (v - ymin) / (ymax - ymin) * (y0 - y1);
+
+  for(let i=0;i<=4;i++){
+    const y = y1 + (y0 - y1) * i / 4;
+    svg.appendChild(el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C_GRID}));
+    svg.appendChild(el('text',{x:x0-10,y:y+4,'text-anchor':'end','font-size':10,fill:C_TXT}, fmt(ymax - (ymax-ymin)*i/4, my.fmt)));
+
+    const x = x0 + (x1 - x0) * i / 4;
+    svg.appendChild(el('line',{x1:x,x2:x,y1:y0,y2:y1,stroke:'rgba(212,175,55,.06)'}));
+    svg.appendChild(el('text',{x:x,y:y0+18,'text-anchor':'middle','font-size':10,fill:C_TXT}, fmt(xmin + (xmax-xmin)*i/4, mx.fmt)));
+  }
+  svg.appendChild(el('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:C_AXIS}));
+  svg.appendChild(el('line',{x1:x0,x2:x0,y1:y1,y2:y0,stroke:C_AXIS}));
+
+  svg.appendChild(el('text',{x:(x0+x1)/2,y:H-12,'text-anchor':'middle','font-size':11,fill:C_TXT}, mx.label));
+  const midY = (y0 + y1) / 2;
+  svg.appendChild(el('text',{x:16,y:midY,'text-anchor':'middle','font-size':11,fill:C_TXT,transform:`rotate(-90 16 ${midY})`}, my.label));
+
+  const colors = new Map(series.map(s => [s.name, s.color]));
+  points.forEach(p => {
+    const dot = el('circle',{
+      cx:px(p.x), cy:py(p.y), r:5,
+      fill: colors.get(p.g) || '#c9b1ba',
+      'fill-opacity':.8, stroke:'#120509', 'stroke-width':1
+    });
+    bindTip(dot, () => tipHtml({
+      title: p.label || p.g,
+      sub: p.g + ' · ' + mx.label + ' / ' + my.label,
+      metricLabel: '',
+      metricValue: '',
+      rows: p.row ? [p.row] : null
+    }));
+    svg.appendChild(dot);
+  });
+}
+
+/* ---------- legend ---------- */
+function renderLegend(model){
+  const box = $('legend');
+  if(!model){ box.innerHTML = ''; return; }
+  const items = (model.type === 'trend' || model.type === 'scatter')
+    ? model.series.map(s => ({name:s.name, color:s.color}))
+    : model.items.map(i => ({name:i.name, color:i.color}));
+
+  box.innerHTML = items.map(i => {
+    const off = hidden.has(i.name);
+    return `<button type="button" class="lg" data-name="${esc(i.name)}" style="--c:${i.color}" aria-pressed="${off?'false':'true'}" title="${off?'نمایش':'پنهان‌کردن'} ${esc(i.name)}"><i></i><span>${esc(i.name)}</span></button>`;
+  }).join('');
+
+  box.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => toggleSeries(b.dataset.name));
+  });
+}
+function toggleSeries(name){
+  if(hidden.has(name)) hidden.delete(name);
+  else hidden.add(name);
+  hideTip();
+  repaint();
+}
+function repaint(){
+  const model = LAST.model;
+  if(!model) return;
+  renderChart(model, LAST.rows.length);
+  renderLegend(model);
+  renderTable();
+}
+
+/* ---------- chips / KPIs ---------- */
+function renderChips(){
+  const cur = $('metric').value;
+  $('chips').innerHTML = METRICS.map(m =>
+    `<button type="button" data-k="${m.k}" aria-pressed="${m.k === cur}">${esc(m.label)}</button>`
+  ).join('');
+  $('chips').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => { $('metric').value = b.dataset.k; render(); });
+  });
+}
+
+function renderKpis(rows){
+  const roles = new Set(rows.map(r => r[COLS.role]).filter(Boolean));
+  const multi = roles.size > 1;
+  const rev = rows.reduce((a,r) => a + (num(r, COLS.revenue) || 0), 0);
+  const scores = rows.map(r => num(r, COLS.finalScore)).filter(v => v != null);
+  const avg = scores.length ? scores.reduce((a,b) => a+b, 0) / scores.length : null;
+  const players = new Set(rows.map(r => r[COLS.name]).filter(Boolean)).size;
+  const has = ROWS.length > 0;
+
+  $('kpis').innerHTML =
+    `<div><small>${multi ? 'درآمد (جمع سطوح هم‌پوشان)' : 'درآمد'}</small><b>${has ? fmt(rev,'money') : '—'}</b></div>` +
+    `<div><small>میانگین امتیاز نهایی</small><b>${avg == null ? '—' : avg.toFixed(2)}</b></div>` +
+    `<div><small>بازیکنان / رکوردها</small><b>${NF0.format(players)} / ${NF0.format(rows.length)}</b></div>`;
+}
+
+function hintText(rows, model){
+  if(!ROWS.length) return 'برای شروع، فایل اکسل فروش را با دکمه «بارگذاری اکسل» انتخاب کنید.';
+  if(!rows.length) return 'هیچ رکوردی با فیلترهای فعلی پیدا نشد؛ «پاک‌کردن فیلترها» را امتحان کنید.';
+  const notes = [];
+  const roles = new Set(rows.map(r => r[COLS.role]).filter(Boolean));
+  if(roles.size > 1) notes.push('درآمد در هر سطح گزارش تجمیعی است؛ برای جمع دقیق، «سطح گزارش» را روی یک نقش بگذارید.');
+  if(model && model.type === 'trend' && model.labels.length < 2) notes.push('برای خط روند دست‌کم دو ماه داده لازم است؛ داده فعلی یک ماه دارد.');
+  if(model && (model.type === 'trend' || model.type === 'scatter')) notes.push('برای پنهان یا نمایش هر خط، روی نام آن در راهنمای نمودار کلیک کنید.');
+  return notes.join(' ');
+}
+
+/* ---------- table ---------- */
+function tableRows(){
+  const model = LAST.model;
+  if(!model) return {head:[], rows:[]};
+
+  if(state.tab === 'records'){
+    const head = ['YearMonth','Player Name','Role','Branch','Revenue','Final Score','SR Rank'];
+    const rows = LAST.rows.map(r => head.map(h => {
+      const v = r[h];
+      if(v === '' || v == null) return '';
+      if(h === 'Revenue') return fmt(Number(v), 'money');
+      return String(v);
+    }));
+    return {head, rows};
+  }
+
+  if(model.type === 'trend'){
+    const series = visibleSeries();
+    const head = ['گروه', ...model.labels];
+    const rows = series.map(s => [
+      s.name, ...s.values.map(v => v == null ? '—' : fmt(v, model.metric.fmt))
+    ]);
+    return {head, rows};
+  }
+  if(model.type === 'scatter'){
+    const points = visiblePoints();
+    const head = [model.mx.label, model.my.label, 'گروه', 'بازیکن'];
+    const rows = points.map(p => [fmt(p.x, model.mx.fmt), fmt(p.y, model.my.fmt), p.g, p.label]);
+    return {head, rows};
+  }
+  const items = visibleItems();
+  const total = items.reduce((a,b) => a + (b.value || 0), 0);
+  const head = ['گروه', model.metric.label, 'سهم'];
+  const rows = items.map(it => [
+    it.name,
+    fmt(it.value, model.metric.fmt),
+    (total ? (it.value / total * 100) : 0).toFixed(1) + '%'
+  ]);
+  return {head, rows};
+}
+
+function renderTable(){
+  const {head, rows} = tableRows();
+  const per = state.perPage;
+  const pages = Math.max(1, Math.ceil(rows.length / per));
+  if(state.page > pages) state.page = pages;
+
+  const slice = rows.slice((state.page - 1) * per, state.page * per);
+  const box = $('table');
+
+  if(!rows.length){
+    box.innerHTML = '<div class="empty">داده‌ای برای نمایش نیست.</div>';
+  } else {
+    box.innerHTML =
+      '<table><thead><tr>' + head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+      slice.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+
+  $('count').textContent = NF0.format(rows.length) + ' ردیف';
+  $('page').textContent = 'صفحه ' + state.page + ' از ' + pages;
+  $('prev').disabled = state.page <= 1;
+  $('next').disabled = state.page >= pages;
+}
+
+function exportCsv(){
+  const {head, rows} = tableRows();
+  if(!rows.length){ err('برای دریافت CSV ابتدا داده‌ای بارگذاری کنید.'); return; }
+  const lines = [head, ...rows].map(r =>
+    r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')
+  );
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sales-analysis.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- filters ---------- */
+function selectedPlayers(){
+  return [...document.querySelectorAll('#playerList input:checked')].map(i => i.value);
+}
+
+function filtered(){
+  const from = $('from').value, to = $('to').value;
+  const role = $('role').value, branch = $('branch').value;
+  const q = $('q').value.trim().toLowerCase();
+  const vac = $('vac').value, ranked = $('ranked').value;
+  const rmin = Number($('rmin').value) || null;
+  const rmax = Number($('rmax').value) || null;
+  const picked = new Set(selectedPlayers());
+
+  return ROWS.filter(r => {
+    const ym = r[COLS.ym];
+    if(from && ym < from) return false;
+    if(to && ym > to) return false;
+    if(role && r[COLS.role] !== role) return false;
+    if(branch && r[COLS.branch] !== branch) return false;
+    if(picked.size && !picked.has(r[COLS.name])) return false;
+
+    if(q){
+      const hay = ((r[COLS.name] || '') + ' ' + (r[COLS.pid] || '')).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    if(vac !== ''){
+      const v = Number(r[COLS.vac]);
+      if(vac === '1' && v !== 1) return false;
+      if(vac === '0' && v !== 0) return false;
+    }
+    const rk = num(r, COLS.rank);
+    if(ranked === 'yes' && rk == null) return false;
+    if(ranked === 'no'  && rk != null) return false;
+    if(rmin != null && (rk == null || rk < rmin)) return false;
+    if(rmax != null && (rk == null || rk > rmax)) return false;
+    return true;
+  });
+}
+
+function activeFilterCount(){
+  let n = 0;
+  if($('from').value && $('from').value !== $('from').options[0]?.value) n++;
+  if($('to').value && $('to').value !== $('to').options[$('to').options.length-1]?.value) n++;
+  if($('role').value) n++;
+  if($('branch').value) n++;
+  if($('q').value.trim()) n++;
+  if($('vac').value) n++;
+  if($('ranked').value) n++;
+  if($('rmin').value || $('rmax').value) n++;
+  if(selectedPlayers().length) n++;
+  return n;
+}
+
+function currentFilterState(){
+  return {
+    from:$('from').value, to:$('to').value, role:$('role').value, branch:$('branch').value,
+    vac:$('vac').value, ranked:$('ranked').value, rmin:$('rmin').value, rmax:$('rmax').value,
+    q:$('q').value, players: selectedPlayers()
+  };
+}
+
+function applyFilterState(s){
+  $('from').value = s.from; $('to').value = s.to;
+  $('role').value = s.role; $('branch').value = s.branch;
+  $('vac').value = s.vac; $('ranked').value = s.ranked;
+  $('rmin').value = s.rmin; $('rmax').value = s.rmax;
+  $('q').value = s.q;
+  const set = new Set(s.players || []);
+  document.querySelectorAll('#playerList input').forEach(i => { i.checked = set.has(i.value); });
+  updatePickLabel();
+  render();
+}
+
+function pushHist(){
+  hist.push(currentFilterState());
+  if(hist.length > 30) hist.shift();
+}
+
+function updatePickLabel(){
+  const n = selectedPlayers().length;
+  $('pickLabel').textContent = n ? n + ' بازیکن انتخاب شده' : 'همه بازیکنان';
+  $('filterTitle').textContent = 'فیلترها و ریزکاوی' + (activeFilterCount() ? ' (' + activeFilterCount() + ' فعال)' : '');
+}
+
+/* ---------- build / render ---------- */
+function fillSel(sel, values, allLabel){
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${esc(allLabel)}</option>` +
+    values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if(values.map(String).includes(cur)) sel.value = cur;
+}
+
+function fillFilters(defaults){
+  const months = [...new Set(ROWS.map(r => r[COLS.ym]).filter(Boolean))].sort();
+
+  ['from','to'].forEach((id, idx) => {
+    const sel = $(id);
+    const cur = sel.value;
+    sel.innerHTML = months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    if(!months.length) return;
+    if(cur && months.includes(cur)) sel.value = cur;
+    else sel.value = idx === 0 ? months[0] : months[months.length - 1];
+  });
+
+  fillSel($('role'),   uniq(COLS.role),          'همه سطوح');
+  fillSel($('branch'), uniq(COLS.branch).sort(), 'همه شعبه‌ها');
+
+  const roles = uniq(COLS.role).map(String);
+  if(defaults && defaults.role && roles.includes(defaults.role)) $('role').value = defaults.role;
+
+  $('source').textContent = ROWS.length
+    ? NF0.format(ROWS.length) + ' رکورد · ' + months.length + ' ماه'
+    : 'داده‌ای بارگذاری نشده است';
+}
+
+function buildPlayerList(){
+  const names = [...new Set(ROWS.map(r => r[COLS.name]).filter(Boolean))]
+    .sort((a,b) => String(a).localeCompare(String(b), 'fa'));
+  $('playerList').innerHTML = names.map(n =>
+    `<label><input type="checkbox" value="${esc(n)}">${esc(n)}</label>`
+  ).join('');
+  updatePickLabel();
+}
+
+function render(){
+  const rows = filtered();
+  renderKpis(rows);
+  const model = buildModel(rows);
+  LAST = {rows, model};
+  state.page = 1;
+
+  if(model.series){
+    const names = new Set(model.series.map(s => s.name));
+    [...hidden].forEach(n => { if(!names.has(n)) hidden.delete(n); });
+  } else if(model.items){
+    const names = new Set(model.items.map(i => i.name));
+    [...hidden].forEach(n => { if(!names.has(n)) hidden.delete(n); });
+  }
+
+  renderChart(model, rows.length);
+  renderLegend(model);
+  renderChips();
+  renderTable();
+  updatePickLabel();
+  $('hint').textContent = hintText(rows, model);
+  err('');
+}
+
+function buildAll(defaults){
+  fillFilters(defaults);
+  buildPlayerList();
+  render();
+}
+
+/* ---------- wiring ---------- */
+function syncAxes(){
+  const isScatter = $('view').value === 'scatter';
+  $('axes').hidden = !isScatter;
+  $('limitWrap').hidden = isScatter;
+}
+
+function initControls(){
+  $('metric').innerHTML = METRICS.map(m => `<option value="${m.k}">${esc(m.label)}</option>`).join('');
+  $('view').innerHTML   = VIEWS.map(v => `<option value="${v.k}">${esc(v.label)}</option>`).join('');
+  $('group').innerHTML  = GROUPS.map(g => `<option value="${g.k}">${esc(g.label)}</option>`).join('');
+  $('axisX').innerHTML  = METRICS.map(m => `<option value="${m.k}">${esc(m.label)}</option>`).join('');
+  $('axisY').innerHTML  = METRICS.map(m => `<option value="${m.k}">${esc(m.label)}</option>`).join('');
+  $('limit').innerHTML  = [5,8,10,15,20,30,50].map(n => `<option value="${n}"${n===8?' selected':''}>${n}</option>`).join('');
+
+  /* defaults: rating over time, per player */
+  $('metric').value = 'final';
+  $('view').value   = 'trend';
+  $('group').value  = 'name';
+  $('axisY').value  = 'final';
+
+  $('vac').innerHTML    = '<option value="">همه پست‌ها</option><option value="0">اشغال‌شده</option><option value="1">خالی</option>';
+  $('ranked').innerHTML = '<option value="">همه</option><option value="yes">دارای رتبه</option><option value="no">بدون رتبه</option>';
+
+  syncAxes();
+
+  ['metric','view','group','limit','axisX','axisY'].forEach(id => {
+    $(id).addEventListener('change', () => { syncAxes(); render(); });
+  });
+
+  ['from','to','role','branch','vac','ranked','rmin','rmax'].forEach(id => {
+    $(id).addEventListener('change', () => { pushHist(); render(); });
+  });
+
+  let qTimer = null;
+  $('q').addEventListener('input', () => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { pushHist(); render(); }, 250);
+  });
+
+  $('playerList').addEventListener('change', () => { pushHist(); render(); });
+
+  $('allPlayers').addEventListener('click', e => {
+    e.preventDefault();
+    pushHist();
+    document.querySelectorAll('#playerList input').forEach(i => { i.checked = false; });
+    render();
+  });
+
+  $('back').addEventListener('click', () => {
+    if(!hist.length){ err('تاریخچه‌ای برای بازگشت وجود ندارد.'); return; }
+    applyFilterState(hist.pop());
+    err('');
+  });
+
+  $('clear').addEventListener('click', () => {
+    pushHist();
+    $('role').value = ''; $('branch').value = ''; $('q').value = '';
+    $('vac').value = ''; $('ranked').value = ''; $('rmin').value = ''; $('rmax').value = '';
+    document.querySelectorAll('#playerList input').forEach(i => { i.checked = false; });
+    fillFilters();
+    render();
+  });
+
+  $('revScore').addEventListener('click', () => {
+    $('view').value = 'scatter';
+    $('axisX').value = 'revenue';
+    $('axisY').value = 'avgScore';
+    syncAxes();
+    render();
+  });
+
+  $('values').addEventListener('click', () => {
+    state.tab = 'values'; state.page = 1;
+    $('values').setAttribute('aria-pressed','true');
+    $('records').setAttribute('aria-pressed','false');
+    renderTable();
+  });
+  $('records').addEventListener('click', () => {
+    state.tab = 'records'; state.page = 1;
+    $('values').setAttribute('aria-pressed','false');
+    $('records').setAttribute('aria-pressed','true');
+    renderTable();
+  });
+
+  $('prev').addEventListener('click', () => { if(state.page > 1){ state.page--; renderTable(); } });
+  $('next').addEventListener('click', () => { state.page++; renderTable(); });
+  $('export').addEventListener('click', exportCsv);
+
+  $('load').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    if(typeof XLSX === 'undefined'){
+      err('کتابخانه خواندن اکسل بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try{
+        const wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const arr = XLSX.utils.sheet_to_json(sheet, {header:1, blankrows:false, defval:''});
+        setData(arr);
+        if(!ROWS.length) err('هیچ رکوردی خوانده نشد؛ ساختار ستون‌های فایل را بررسی کنید.');
+        else err('');
+      }catch(ex){
+        err('خواندن فایل ناموفق بود: ' + ex.message);
+      }
+    };
+    reader.onerror = () => err('خواندن فایل ناموفق بود.');
+    reader.readAsArrayBuffer(f);
+    e.target.value = '';
+  });
+}
+
+/* ---------- boot ---------- */
+initControls();
+
+let payload = [];
+try{
+  payload = JSON.parse($('payload').textContent || '[]');
+}catch(ex){
+  payload = [];
+}
+setData(payload);
+
+})();
+</script>
+</body>
+</html>
