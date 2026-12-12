@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Slides</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eeede8;color:#1c1c1a;font:14px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(16px,4vw,50px)}header{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase}h1{font-size:clamp(1.3rem,3vw,2.1rem);margin:12px 0 20px}nav,footer{display:flex;gap:9px;flex-wrap:wrap}a,button{font:inherit;color:inherit;border:1px solid #292929;background:#fff;padding:8px 12px;text-decoration:none;cursor:pointer}a[aria-current]{background:#222;color:#fff}.paper{background:#fff;margin:18px 0;padding:clamp(22px,6vw,66px);border:1px solid #c2c1bb;box-shadow:5px 5px 0 #d7d6d0;min-height:390px}.lens{font-family:'Segoe Print','Bradley Hand',cursive;font-size:0.89rem}h2{font:normal clamp(1.2rem,4vw,3rem)/1.05 Georgia,serif;margin:15px 0 23px;max-width:17ch}.lead{max-width:58ch;line-height:1.55;font-size:0.61rem}.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:24px 0}.sketch span{border:1px solid;padding:8px 12px}.check{border-top:1px solid #ccc;padding-top:13px;line-height:1.5}footer{justify-content:space-between;align-items:center}button:disabled{opacity:.4;cursor:default}@media print{nav,footer{display:none}.paper,.paper[hidden]{display:block;break-after:page;box-shadow:none}}
+*{box-sizing:border-box}body{margin:0;background:#eeede8;color:#1c1c1a;font:14px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(16px,4vw,50px)}header{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase}h1{font-size:clamp(1.3rem,3vw,2.1rem);margin:12px 0 20px}nav,footer{display:flex;gap:9px;flex-wrap:wrap}a,button{font:inherit;color:inherit;border:1px solid #292929;background:#fff;padding:8px 12px;text-decoration:none;cursor:pointer}a[aria-current]{background:#222;color:#fff}.paper{background:#fff;margin:18px 0;padding:clamp(22px,6vw,66px);border:1px solid #c2c1bb;box-shadow:5px 5px 0 #d7d6d0;min-height:390px}.lens{font-family:'Segoe Print','Bradley Hand',cursive;font-size:0.99rem}h2{font:normal clamp(1.4rem,4vw,3.3rem)/1.05 Georgia,serif;margin:15px 0 23px;max-width:17ch}.lead{max-width:58ch;line-height:1.55;font-size:0.61rem}.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:24px 0}.sketch span{border:1px solid;padding:8px 12px}.check{border-top:1px solid #ccc;padding-top:13px;line-height:1.5}footer{justify-content:space-between;align-items:center}button:disabled{opacity:.4;cursor:default}@media print{nav,footer{display:none}.paper,.paper[hidden]{display:block;break-after:page;box-shadow:none}}
 .library-root>summary,.library-branch>summary{cursor:pointer;width:fit-content}
 .library-root>summary{list-style:none;border:1px solid #292929;background:#fff;padding:8px 12px;font-size:1.3rem}
 .library-root>summary::-webkit-details-marker{display:none}
@@ -128,22 +128,22 @@ body{padding-bottom:65px}
 <section class="paper" id="play-story">
 <div class="lens">The Mission</div><h2 tabindex="-1">Welcome to the Score Engine.</h2>
 <p class="lead">Revenue is just the starting line. Your Final Score determines your monthly rewards, bonuses, and ranking. It’s a multiplier game—not an addition game. If any score is zero, your whole score is zero.</p>
-<div class="sketch"><span>Revenue</span> → <span>Final Score</span> → <span>Rewards</span></div>
+<div class="sketch"><span>Revenue</span> → <span>Score</span> → <span>Rewards</span></div>
 <p class="check"><strong>Action Item.</strong> Your goal this month is to maximize your Final Score by balancing four specific KPIs: Contribution, Basket, LPI, and Coverage.</p>
 </section>
 
 <section class="paper" id="play-technology" hidden>
 <div class="lens">The Rules</div><h2 tabindex="-1">Make Sure Your Sales Count.</h2>
 <p class="lead">The system only looks at specific transactions to calculate your score. If your sales don't meet these criteria, they won't count toward your monthly score.</p>
-<div class="sketch"><span>Channel 31 Only</span> → <span>Positive Weight</span> → <span>Valid SR ID</span></div>
+<div class="sketch"><span>B2B Channel Only</span> → <span>Positive Weight</span> → <span>Valid SR ID</span></div>
 <p class="check"><strong>Action Item.</strong> Double-check your orders. Ensure the Distribution Channel is 31, both Delivered and Ordered weights are greater than zero, and the Sales Document Date is present.</p>
 </section>
 
 <section class="paper" id="play-mechanics" hidden>
 <div class="lens">The Levers</div><h2 tabindex="-1">How to optimize your score.</h2>
 <p class="lead">You have four levers to pull. Your performance is ranked against every other SR in the country, so you need to push these numbers as high as possible relative to your peers.</p>
-<div class="sketch"><span>S1: Sub-Cat Mix</span> <br><span>S2: Avg Drop Size</span> <br><span>S3: Lines per Invoice</span><br> <span>S4: Customer Growth</span></div>
-<p class="check"><strong>Action Item.</strong> <br>• <strong>Contribution (S1):<br></strong> Every sales in each sub-category counts. <br><br>• <strong>Basket (S2):<br></strong> Bundle products to increase your average kg per customer drop.<br><br>• <strong>LPI (S3):<br></strong> Add more materials to a single invoice.<br><br>• <strong>Coverage (S4):<br></strong> Find new customers (and sell over 10kg) to help your team along your individual score.</p>
+<div class="sketch"><span>S = < /span><span> S1</span> <br><span>S2</span> <br><span>S3</span><br> <span>S4</span></div>
+<p class="check"><strong>Action Item.</strong> <br>• <strong>S1 = Sub_cat Contribution:<br></strong> Every sales in each sub-category counts. <br><br>• <strong>S2 = Dropsize:<br></strong> Bundle products to increase your average kg per customer drop.<br><br>• <strong>S3 = LPI:<br></strong> Add more materials to a single invoice.<br><br>• <strong>S4 = Coverage:<br></strong> Find new customers (and sell over 10kg) to help your team along your individual score.</p>
 </section>
 
 <section class="paper" id="play-aesthetics" hidden>
