@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معماری متریک‌های محصول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b1f3a; --navy2:#12345f; --blue:#1d4ed8; --blue-soft:#e8efff;
+    --teal:#0f766e; --teal-soft:#e6f6f3; --amber:#b45309; --amber-soft:#fff6e5;
+    --red:#b91c1c; --red-soft:#fdecec; --ink:#111827; --muted:#5b6475;
+    --line:#e2e8f0; --bg:#eef2f7; --card:#ffffff; --radius:14px;
+    --shadow:0 10px 30px rgba(15,23,42,.08), 0 2px 6px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Vazirmatn",Tahoma,system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- Deck chrome ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; height:6px; background:#dbe3ee; z-index:50;
+  }
+  .topbar .bar{height:100%; width:5%; background:linear-gradient(90deg,var(--teal),var(--blue)); transition:width .25s ease}
+  .controls{
+    position:fixed; bottom:18px; left:18px; z-index:60; display:flex; gap:8px; align-items:center;
+    background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:999px;
+    padding:6px 10px; box-shadow:var(--shadow); backdrop-filter:blur(6px);
+  }
+  .controls button{
+    font-family:inherit; font-size:.82rem; font-weight:600; color:var(--navy);
+    background:#fff; border:1px solid var(--line); border-radius:999px;
+    padding:6px 14px; cursor:pointer; transition:.15s;
+  }
+  .controls button:hover{background:var(--blue-soft); border-color:#c7d7ff}
+  .controls button:disabled{opacity:.4; cursor:default}
+  .controls .count{font-size:.8rem; color:var(--muted); padding:0 6px; direction:ltr}
+  .hint{
+    position:fixed; bottom:22px; right:18px; z-index:60; font-size:.72rem; color:var(--muted);
+    background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:999px; padding:5px 12px;
+  }
+  /* ---------- Slides ---------- */
+  .slide{
+    display:none; max-width:1180px; margin:0 auto; padding:46px 34px 90px; min-height:100vh;
+    animation:fade .28s ease;
+  }
+  .slide.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .slide-inner{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:34px 38px 30px; position:relative; overflow:hidden;
+  }
+  .slide-inner::before{
+    content:""; position:absolute; top:0; right:0; width:130px; height:6px;
+    background:linear-gradient(90deg,var(--teal),var(--blue)); border-radius:0 0 0 6px;
+  }
+  .kicker{
+    display:inline-flex; align-items:center; gap:8px; font-size:.74rem; font-weight:700;
+    letter-spacing:.02em; color:var(--blue); background:var(--blue-soft);
+    padding:4px 12px; border-radius:999px; margin-bottom:10px;
+  }
+  .kicker.teal{color:var(--teal); background:var(--teal-soft)}
+  .kicker.amber{color:var(--amber); background:var(--amber-soft)}
+  .kicker.red{color:var(--red); background:var(--red-soft)}
+  h1{font-size:2.15rem; line-height:1.35; margin:0 0 10px; letter-spacing:-.01em}
+  h2{font-size:1.55rem; line-height:1.45; margin:0 0 6px; letter-spacing:-.01em}
+  h3{font-size:1.05rem; margin:20px 0 8px}
+  p{margin:0 0 10px}
+  .lede{color:var(--muted); font-size:.95rem; margin:8px 0 20px}
+  ul{margin:6px 0 14px; padding-right:20px}
+  li{margin:5px 0}
+  li::marker{color:var(--blue)}
+  strong{font-weight:700}
+  .cite{font-size:9px; color:#94a3b8; font-weight:400; vertical-align:super; margin-right:2px; letter-spacing:0}
+  .muted{color:var(--muted)}
+  .small{font-size:.84rem}
+  /* ---------- Components ---------- */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .card{
+    border:1px solid var(--line); border-radius:10px; padding:16px 18px; background:#fcfdff;
+  }
+  .card h4{margin:0 0 6px; font-size:.95rem}
+  .card p{margin:0; font-size:.87rem; color:var(--muted)}
+  .card.blue{border-color:#cfdcff; background:#f6f9ff}
+  .card.teal{border-color:#c5ebe3; background:#f4fbf9}
+  .card.amber{border-color:#f3ddb5; background:#fffaf0}
+  .card.red{border-color:#f3c9c9; background:#fff7f7}
+  .callout{
+    border-right:4px solid var(--blue); background:var(--blue-soft);
+    padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0; font-size:.9rem;
+  }
+  .callout.teal{border-right-color:var(--teal); background:var(--teal-soft)}
+  .callout.amber{border-right-color:var(--amber); background:var(--amber-soft)}
+  .callout.red{border-right-color:var(--red); background:var(--red-soft)}
+  .callout b{display:block; margin-bottom:3px}
+  table{width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:.86rem}
+  th,td{text-align:right; vertical-align:top; padding:9px 11px; border-bottom:1px solid var(--line)}
+  th{background:#f5f7fb; font-size:.76rem; color:var(--muted); font-weight:700; letter-spacing:.01em}
+  tr:last-child td{border-bottom:none}
+  .ltr{direction:ltr; text-align:left; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.82rem}
+  code{background:#eef2f8; padding:1px 6px; border-radius:4px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.84em; direction:ltr; display:inline-block}
+  .pill{display:inline-block; font-size:.7rem; font-weight:700; padding:2px 9px; border-radius:999px; background:#eef2f9; color:var(--muted); margin-left:5px; white-space:nowrap}
+  .pill.blue{background:#dbe7ff; color:#1d4ed8}
+  .pill.teal{background:#d6f2ec; color:#0f766e}
+  .pill.amber{background:#ffefd2; color:#a16207}
+  .pill.red{background:#fbdcdc; color:#b91c1c}
+  /* chain */
+  .chain{display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; margin:14px 0 18px}
+  .chain .step{
+    flex:1 1 150px; border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff; position:relative;
+  }
+  .chain .step:not(:last-child)::after{
+    content:"←"; position:absolute; left:-13px; top:50%; transform:translateY(-50%);
+    color:var(--blue); font-weight:900; font-size:1rem;
+  }
+  .chain .step .n{font-size:.68rem; color:var(--muted); font-weight:700}
+  .chain .step h4{margin:3px 0 4px; font-size:.88rem}
+  .chain .step p{margin:0; font-size:.78rem; color:var(--muted); line-height:1.6}
+  /* tree */
+  .tree{display:flex; flex-direction:column; align-items:center; gap:8px; margin:12px 0 18px}
+  .tree .row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%}
+  .node{
+    border:1px solid var(--line); border-radius:9px; padding:8px 14px; font-size:.8rem;
+    background:#fff; text-align:center; min-width:150px;
+  }
+  .node.root{background:var(--navy); color:#fff; border-color:var(--navy); font-weight:700}
+  .node.l1{background:var(--blue-soft); border-color:#c7d7ff}
+  .node.l2{background:var(--teal-soft); border-color:#c5ebe3}
+  .node.l3{background:#f4f6fa; color:var(--muted); font-size:.75rem}
+  .tree .arrow{color:#94a3b8; font-size:.9rem; line-height:1}
+  /* formula */
+  .formula{
+    direction:ltr; text-align:center; font-family:"SF Mono",Menlo,Consolas,monospace;
+    background:#0b1f3a; color:#e2e8f0; border-radius:10px; padding:14px 16px; font-size:.9rem;
+    margin:12px 0 16px; overflow-x:auto; white-space:nowrap;
+  }
+  .formula .hl{color:#7dd3fc}
+  /* title slide */
+  .title-slide{
+    background:linear-gradient(135deg,#081a30 0%,#0f2f55 55%,#1d4ed8 100%);
+    color:#fff; min-height:100vh; align-items:center; justify-content:center; padding:40px 24px;
+  }
+  .title-slide.active{display:flex}
+  .title-box{max-width:900px; text-align:center}
+  .title-box .eyebrow{
+    display:inline-block; font-size:.76rem; letter-spacing:.08em; color:#bfd4ff;
+    border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08);
+    padding:5px 16px; border-radius:999px; margin-bottom:22px;
+  }
+  .title-box h1{font-size:clamp(1.9rem,4.2vw,3rem); line-height:1.3; margin:0 0 14px}
+  .title-box h1 span{color:#7dd3fc}
+  .title-box .sub{color:#c7d7f2; font-size:1.02rem; max-width:700px; margin:0 auto 28px}
+  .title-meta{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; font-size:.78rem; color:#a9bfe2}
+  .title-meta span{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); padding:5px 14px; border-radius:999px}
+  .title-author{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:26px; padding:9px 22px;
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.22);
+    border-radius:999px; font-size:.92rem; color:#e6eeff;
+  }
+  .title-author b{color:#7dd3fc; font-weight:700}
+  .title-author::before{
+    content:"✎"; font-size:.85rem; color:#7dd3fc;
+  }
+  /* misc */
+  .two-col{display:grid; grid-template-columns:1.15fr .85fr; gap:20px; align-items:start}
+  .checklist{list-style:none; padding:0; margin:8px 0}
+  .checklist li{padding-right:26px; position:relative; margin:7px 0}
+  .checklist li::before{
+    content:"✓"; position:absolute; right:0; top:1px; width:18px; height:18px; line-height:18px;
+    text-align:center; font-size:.7rem; font-weight:900; color:#fff; background:var(--teal); border-radius:50%;
+  }
+  .links{list-style:none; padding:0; margin:8px 0}
+  .links li{padding:8px 0; border-bottom:1px dashed var(--line); font-size:.86rem}
+  .links li:last-child{border-bottom:none}
+  .links a{color:var(--blue); text-decoration:none; font-weight:600; direction:ltr; display:inline-block}
+  .links a:hover{text-decoration:underline}
+  .links .desc{display:block; color:var(--muted); font-size:.78rem; font-weight:400; margin-top:2px}
+  .num{
+    display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center;
+    background:var(--navy); color:#fff; border-radius:8px; font-size:.76rem; font-weight:700; margin-left:8px; flex:none;
+  }
+  .step-row{display:flex; gap:10px; align-items:flex-start; margin:9px 0}
+  .step-row p{margin:0; font-size:.87rem}
+  .step-row b{font-size:.9rem}
+  .kpi-badge{
+    position:absolute; top:16px; left:18px; font-size:.68rem; font-weight:700; color:#fff;
+    background:var(--teal); padding:4px 11px; border-radius:999px;
+  }
+  /* print */
+  @media print{
+    body{background:#fff}
+    .slide{display:block!important; page-break-after:always; min-height:auto; padding:0 0 24px; max-width:100%}
+    .title-slide{display:flex!important; min-height:auto; page-break-after:always}
+    .slide-inner{box-shadow:none; border:1px solid #ccc}
+    .controls,.hint,.topbar{display:none!important}
+  }
+  /* responsive */
+  @media (max-width:820px){
+    .slide{padding:24px 14px 90px}
+    .slide-inner{padding:24px 18px}
+    .grid2,.grid3,.two-col{grid-template-columns:1fr}
+    .chain{flex-direction:column}
+    .chain .step::after{display:none}
+    .hint{display:none}
+    table{font-size:.78rem}
+    th,td{padding:7px 8px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="bar" id="bar"></div></div>
+
+<!-- ====================== 1. TITLE ====================== -->
+<section class="slide active title-slide">
+  <div class="title-box">
+    <span class="eyebrow">PRIMARY KPI REFERENCE</span>
+    <h1>معماری متریک‌های محصول<br> <span>از هدف کسب‌وکار تا شاخص قابل‌اقدام</span></h1>
+    <p class="sub">تفکر داده‌محور، North Star Metric، AARRR، شاخص‌های پیشرو و پسرو، درخت متریک و تشخیص Vanity Metrics</p>
+    <div class="title-meta">
+      <span>مرجع اصلی: KPI و NSM</span>
+      <span>سطح: مدیر محصول / تحلیلگر</span>
+      <span>نسخه ۱٫۰ — ۲۰۲۶</span>
+    </div>
+    <div class="title-author">تهیه‌کننده: <b>حمیدرضا محمدی‌ها</b></div>
+  </div>
+</section>
+
+<!-- ====================== 2. WHY DATA ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۱ / تفکر داده‌محور</span>
+    <h2>داده تصمیم نمی‌گیرد؛ کیفیت گفت‌وگو را بالا می‌برد</h2>
+    <p class="lede">جای داده در فرایند تصمیم، «توصیف» نیست؛ «تبدیل عدم‌قطعیت به یک انتخاب مشخص» است.</p>
+
+    <div class="grid3">
+      <div class="card blue">
+        <h4>۱. توصیف — چه شد؟</h4>
+        <p>داشبورد، روند، کوهورت. خروجی: یک واقعیت مشترک. هنوز تصمیمی نگرفته‌ایم.</p>
+      </div>
+      <div class="card teal">
+        <h4>۲. تبیین — چرا؟</h4>
+        <p>تفکیک سگمنت، مسیر رفتار، مصاحبه. خروجی: یک فرضیهٔ قابل آزمون.</p>
+      </div>
+      <div class="card amber">
+        <h4>۳. تصمیم — چه کنیم؟</h4>
+        <p>گزینه‌ها، آستانهٔ اقدام، مالک. خروجی: یک تصمیم با تاریخ بازبینی.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <b>قاعدهٔ عملی</b>
+      «نرخ تبدیل ۲٪» یک عدد است. «افت ۰٫۴ واحدی نرخ تبدیل در گام پرداخت موبایل، از سه‌شنبه» یک <strong>مسئلهٔ قابل اقدام</strong> است. بدون سؤال تصمیم، داشبورد فقط هزینهٔ نگهداری است.
+    </div>
+
+    <p class="small muted">در یادداشت‌های خود چهار چیز را از هم جدا کنید: مشاهده، تفسیر، فرضیه، تصمیم. دادهٔ کمی الگو نشان می‌دهد؛ دادهٔ کیفی زمینه و سازوکار را توضیح می‌دهد؛ هیچ‌کدام به‌تنهایی علیت را ثابت نمی‌کنند.</p>
+  </div>
+</section>
+
+<!-- ====================== 3. GOAL → METRIC ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۲ / زنجیرهٔ تبدیل</span>
+    <h2>از هدف کسب‌وکار تا متریک عملیاتی: یک زنجیرهٔ نزولی</h2>
+    <p class="lede">استراتژی چارچوب تصمیم‌گیری است؛ OKR می‌گوید چگونه اجرا می‌شود؛ KPI می‌گوید آیا کار می‌کند.</p>
+
+    <div class="chain">
+      <div class="step"><div class="n">۰۱</div><h4>هدف کسب‌وکار</h4><p>رشد سودآور اشتراک سالانه</p></div>
+      <div class="step"><div class="n">۰۲</div><h4>استراتژی محصول</h4><p>فعال‌سازی خودخدمت و تبدیل آزمایش به پرداخت</p></div>
+      <div class="step"><div class="n">۰۳</div><h4>OKR</h4><p>O: فعال‌سازی قابل‌پیش‌بینی<br>KR: ۳۲٪ → ۴۵٪</p></div>
+      <div class="step"><div class="n">۰۴</div><h4>KPI</h4><p>نرخ فعال‌سازی هفتهٔ اول</p></div>
+      <div class="step"><div class="n">۰۵</div><h4>متریک عملیاتی</h4><p>نرخ تکمیل گام ۳ آنبوردینگ</p></div>
+      <div class="step"><div class="n">۰۶</div><h4>اقدام</h4><p>حذف دو گام و افزودن راهنمای گام‌به‌گام</p></div>
+    </div>
+
+    <table>
+      <thead><tr><th>لایه</th><th>پرسش کلیدی</th><th>خروجی</th><th>مثال</th></tr></thead>
+      <tbody>
+        <tr><td><strong>هدف کسب‌وکار</strong></td><td>برای شرکت چه ارزشی؟</td><td>جهت و اولویت</td><td>رشد سودآور</td></tr>
+        <tr><td><strong>استراتژی محصول</strong></td><td>برای چه کسی، چه مشکلی، چرا ما؟</td><td>انتخاب‌های متمایزکننده</td><td>فعال‌سازی خودخدمت</td></tr>
+        <tr><td><strong>OKR</strong></td><td>در این دوره چه نتیجه‌ای؟</td><td>هدف + نتیجهٔ کلیدی سنجش‌پذیر</td><td>فعال‌سازی ۴۵٪</td></tr>
+        <tr><td><strong>KPI</strong></td><td>آیا استراتژی کار می‌کند؟</td><td>سنجهٔ پایدار پایش</td><td>نرخ فعال‌سازی</td></tr>
+        <tr><td><strong>متریک عملیاتی</strong></td><td>تیم امروز چه چیزی را حرکت می‌دهد؟</td><td>ورودی قابل کنترل</td><td>تکمیل گام ۳</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout teal">
+      <b>نکتهٔ طراحی</b>
+      KPI را از OKR جدا نکنید: OKR نتیجهٔ دوره را می‌گوید، KPI سلامت پایدار را. متریک عملیاتی باید در محدودهٔ کنترل تیم باشد، وگرنه بهانه می‌شود نه ابزار.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 4. KPI VS METRIC ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۳ / واژگان</span>
+    <h2>KPI، Metric و شاخص قابل‌اقدام: یک تفاوت، نه سه اسم</h2>
+    <p class="lede">متریک = هر چیز قابل اندازه‌گیری. KPI = چند سنجهٔ کلیدی کمی که در دورهٔ بلند پایش می‌شود. NSM = یک KPI مشتری‌محور و پیشرو.</p>
+
+    <table>
+      <thead><tr><th>نوع</th><th>تعریف</th><th>مثال</th><th>چه تصمیمی می‌سازد؟</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="pill">Metric</span></td>
+          <td>هر کمیت قابل اندازه‌گیری؛ خام و فراوان.</td>
+          <td>تعداد ثبت‌نام، تعداد بازدید، تعداد سفارش</td>
+          <td>اغلب هیچ؛ فقط زمینه.</td>
+        </tr>
+        <tr>
+          <td><span class="pill blue">KPI</span></td>
+          <td>سنجهٔ کمی کلیدی، متصل به هدف حیاتی، با هدف از پیش تعیین‌شده.</td>
+          <td>نرخ فعال‌سازی، MRR، CSAT</td>
+          <td>آیا در مسیر هدف هستیم؟</td>
+        </tr>
+        <tr>
+          <td><span class="pill teal">Actionable</span></td>
+          <td>به یک تغییر و تصمیم مشخص متصل است؛ معمولاً نرخ، کوهورت یا نتیجهٔ آزمایش.</td>
+          <td>نرخ فعال‌سازی هفتهٔ اول به تفکیک کانال</td>
+          <td>چه چیزی را عوض کنیم؟</td>
+        </tr>
+        <tr>
+          <td><span class="pill amber">NSM</span></td>
+          <td>یک KPI مشتری‌محور که ارزش دریافتی مشتری را می‌سنجد و پیشروی درآمد است.</td>
+          <td>«حساب‌های آزمایشی با بیش از ۳ کاربر فعال در هفتهٔ ۱»</td>
+          <td>آیا ارزش واقعی ایجاد می‌شود؟</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <b>تست سریع</b>
+      اگر نتوانی بگویی «با دیدن این عدد، چه کاری را متفاوت انجام می‌دهم؟»، آن عدد هنوز متریک است، نه شاخص قابل‌اقدام.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 5. GOOD METRIC ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۴ / معیار کیفیت</span>
+    <h2>یک متریک خوب چه ویژگی‌هایی دارد؟</h2>
+    <p class="lede">چهار معیار بن یوسکوویتز (Lean Analytics) به‌همراه سه آزمون اریک ریس برای هر گزارشی.</p>
+
+    <div class="two-col">
+      <div>
+        <h3>چهار معیار</h3>
+        <ul class="checklist">
+          <li><strong>قابل فهم</strong> — زبان مشترک می‌سازد؛ همه معنی‌اش را می‌دانند.</li>
+          <li><strong>قابل مقایسه</strong> — با دورهٔ قبل، سگمنت، یا کوهورت قابل سنجش است.</li>
+          <li><strong>نسبت یا نرخ</strong> — مخرج دارد؛ جمع تجمعی نیست.</li>
+          <li><strong>رفتار‌تغییرده</strong> — اگر عدد عوض شود، رفتار تیم عوض می‌شود.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>سه آزمون 3A</h3>
+        <ul class="checklist">
+          <li><strong>Actionable</strong> — علت و اثر را به کاری که تیم کرد وصل می‌کند.</li>
+          <li><strong>Accessible</strong> — کل تیم می‌تواند بخواند و بفهمد.</li>
+          <li><strong>Auditable</strong> — می‌توان با رفتار واقعی مشتری راستی‌آزمایی کرد.</li>
+        </ul>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>متریک ضعیف</th><th>چرا؟</th><th>نسخهٔ قابل‌اقدام</th></tr></thead>
+      <tbody>
+        <tr><td>تعداد بازدید صفحه</td><td>جمع تجمعی؛ تصمیمی نمی‌سازد.</td><td>نرخ تبدیل صفحهٔ قیمت به خرید، به تفکیک منبع</td></tr>
+        <tr><td>تعداد ثبت‌نام</td><td>فقط بالا می‌رود؛ ریزش را پنهان می‌کند.</td><td>نرخ فعال‌سازی هفتهٔ اول در کوهورت هفتگی</td></tr>
+        <tr><td>زمان حضور در اپ</td><td>می‌تواند نشانهٔ گیرکردن باشد، نه ارزش.</td><td>نرخ تکمیل «اکشن ارزش» (مثلاً اولین تمرین)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout teal">
+      <b>قاعدهٔ طلایی</b>
+      «اگر یک متریک رفتار شما را تغییر نمی‌دهد، متریک بدی است.» قبل از شروع کار، تصمیمِ آن متریک را بنویسید.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 6. NORTH STAR ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kpi-badge">PRIMARY KPI</span>
+    <span class="kicker teal">۰۵ / ستارهٔ شمالی</span>
+    <h2>North Star Metric: یک عدد که ارزش مشتری را می‌سنجد</h2>
+    <p class="lede">NSM یک متریک واحد است که بهترین بیان ارزشی است که مشتری از محصول می‌گیرد؛ باید سه کیفیت داشته باشد:</p>
+
+    <div class="grid3">
+      <div class="card teal"><h4>۱. ارزش مشتری</h4><p>نزدیک به «لحظهٔ آها»؛ نه تعداد کاربر، نه درآمد خام.</p></div>
+      <div class="card teal"><h4>۲. در محدودهٔ نفوذ</h4><p>محصول و بازاریابی بتوانند مستقیماً آن را حرکت دهند.</p></div>
+      <div class="card teal"><h4>۳. پیشروی درآمد</h4><p>سیگنال آیندهٔ تبدیل و رشد است، نه گزارش گذشته.</p></div>
+    </div>
+
+    <table>
+      <thead><tr><th>شرکت</th><th>NSM</th><th>چرا ارزش را می‌سنجد</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Spotify</strong></td><td>مجموع ساعات شنیده‌شده (و MAU)</td><td>هر ساعت شنیدن، ارزش واقعی و پیش‌بین تمدید اشتراک است.</td></tr>
+        <tr><td><strong>Airbnb</strong></td><td>شب‌های رزرو‌شده</td><td>هر شب رزرو یعنی مهمان ارزش یافته و میزبان درآمد.</td></tr>
+        <tr><td><strong>Netflix</strong></td><td>ساعات تماشا</td><td>تماشای بیشتر، احتمال تمدید اشتراک را بالا می‌برد.</td></tr>
+        <tr><td><strong>Uber</strong></td><td>سفرهای تکمیل‌شده</td><td>سفر کامل، واحد ارزش دوطرفهٔ بازار است.</td></tr>
+        <tr><td><strong>Slack</strong></td><td>کاربران فعال روزانه (DAU)</td><td>استفادهٔ روزانه، پیش‌بین ماندگاری تیم‌هاست.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout red">
+      <b>NSM بد در برابر NSM خوب</b>
+      «کل حساب‌های آزمایشی» بد است، چون فقط بالا می‌رود و ارزش را نشان نمی‌دهد. «حساب‌های آزمایشی با بیش از ۳ کاربر فعال در هفتهٔ ۱» خوب است، چون ارزش واقعی و سیگنال تبدیل را می‌رساند.
+    </div>
+
+    <p class="small muted">NSM را می‌توان سه بار در طول عمر شرکت عوض کرد؛ نمونه: Amplitude خودش حداقل سه بار NSM را تغییر داده است.</p>
+  </div>
+</section>
+
+<!-- ====================== 7. NSM INPUTS ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker teal">۰۶ / شکستن ستاره</span>
+    <h2>NSM را مستقیم حرکت نده؛ ورودی‌ها را حرکت بده</h2>
+    <p class="lede">ورودی‌ها ۳ تا ۵ عامل مکمل و تأثیرگذارند که تیم می‌تواند هر روز رویشان کار کند.</p>
+
+    <div class="formula">
+      <span class="hl">NSM</span> = Breadth × Frequency × Efficiency
+    </div>
+
+    <p>مثال Instacart: NSM «کل اقلام ماهانهٔ تحویل‌شده به‌موقع به مشتری» است.</p>
+    <div class="grid3">
+      <div class="card blue"><h4>Breadth — گستره</h4><p>تعداد مشتریانی که در ماه سفارش می‌دهند.</p></div>
+      <div class="card blue"><h4>Frequency — بسامد</h4><p>تعداد سفارش هر مشتری در ماه.</p></div>
+      <div class="card blue"><h4>Efficiency — کارایی</h4><p>درصد سفارش‌های تحویل‌شده در زمان وعده.</p></div>
+    </div>
+
+    <h3>سه الگوی رایج فرمول</h3>
+    <table>
+      <thead><tr><th>الگو</th><th>شکل</th><th>مثال</th></tr></thead>
+      <tbody>
+        <tr><td>جمعی</td><td>ورودی‌ها = NSM</td><td>ثبت‌نام وب + موبایل + API = کل ثبت‌نام</td></tr>
+        <tr><td>قیفی</td><td>هر گام، دروازهٔ گام بعدی</td><td>بازدید → ثبت‌نام → فعال‌سازی → ماندگاری</td></tr>
+        <tr><td>نسبتی</td><td>صورت / مخرج</td><td>کاربران درگیر / کل کاربران = نرخ درگیری</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <b>تلهٔ رایج</b>
+      تیم‌ها سعی می‌کنند NSM را مستقیم بالا ببرند؛ در عمل باید ورودی‌ها را بشکنند و هر ورودی را به یک تیم و یک اقدام نسبت دهند.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 8. AARRR ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۷ / قیف رشد</span>
+    <h2>AARRR: نقشهٔ تشخیص قیف، نه فهرست KPI</h2>
+    <p class="lede">دیو مک‌کلر در ۲۰۰۷ این چارچوب را معرفی کرد: Acquisition، Activation، Retention، Referral، Revenue. هر مرحله یک پرسش متفاوت می‌پرسد و قیف را از کلیک تا سود دنبال می‌کند.</p>
+
+    <table>
+      <thead><tr><th>مرحله</th><th>پرسش کلیدی</th><th>نمونه متریک‌ها</th><th>نکتهٔ تشخیصی</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>A — Acquisition</strong><br><span class="small muted">جذب</span></td>
+          <td>چه کسی و از کجا می‌آید؟</td>
+          <td>کاربران جدید، CPA، نرخ تبدیل کانال، سهم ICP</td>
+          <td>ترافیک زیاد ≠ رشد باکیفیت؛ منبع و تناسب مخاطب را بسنج.</td>
+        </tr>
+        <tr>
+          <td><strong>A — Activation</strong><br><span class="small muted">فعال‌سازی</span></td>
+          <td>آیا اولین ارزش را تجربه کرد؟</td>
+          <td>نرخ فعال‌سازی، زمان تا اولین ارزش، تکمیل گام‌ها</td>
+          <td>لحظهٔ «آها» را تعریف کن؛ نه ثبت‌نام را.</td>
+        </tr>
+        <tr>
+          <td><strong>R — Retention</strong><br><span class="small muted">ماندگاری</span></td>
+          <td>آیا برمی‌گردد؟</td>
+          <td>D1/D7/D30، DAU/MAU، ریزش، منحنی کوهورت</td>
+          <td>اینجا مشخص می‌شود Product-Market Fit داری یا نه.</td>
+        </tr>
+        <tr>
+          <td><strong>R — Referral</strong><br><span class="small muted">معرفی</span></td>
+          <td>آیا به دیگران می‌گوید؟</td>
+          <td>نرخ دعوت، K-factor، NPS، نرخ اشتراک‌گذاری</td>
+          <td>ارزان‌ترین کانال رشد وقتی کار می‌کند.</td>
+        </tr>
+        <tr>
+          <td><strong>R — Revenue</strong><br><span class="small muted">درآمد</span></td>
+          <td>آیا پول می‌دهد؟</td>
+          <td>MRR، ARPU، LTV، CAC payback، تبدیل به پرداخت</td>
+          <td>درآمد تأیید گذشته است؛ با پیشروها جفتش کن.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <b>ارزش تشخیصی AARRR</b>
+      نشان می‌دهد مشکل شما «جذب» است، «تجربهٔ محصول» یا «پول‌سازی». بدون آن، تیم‌ها هم‌زمان روی ده نقطه کار می‌کنند و هیچ‌کدام را نمی‌بندند.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 9. AARRR EXAMPLES ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۸ / سه مثال واقعی</span>
+    <h2>AARRR در عمل: از عدد به تصمیم</h2>
+    <p class="lede">سه نمونهٔ کوتاه که نشان می‌دهد چارچوب چگونه تصمیم را عوض می‌کند.</p>
+
+    <div class="grid3">
+      <div class="card blue">
+        <h4><span class="pill blue">Acquisition</span> B2B SaaS</h4>
+        <p>CPA لینکدین ۱۸۰ دلار، CPA ارگانیک ۲۲ دلار؛ اما فعال‌سازی ارگانیک ۴۰٪ بالاتر.</p>
+        <p class="small" style="margin-top:8px"><strong>تصمیم:</strong> بودجه به سمت محتوای قصد بالا جابه‌جا شد، نه صرفاً ارزان‌ترین CPA.</p>
+      </div>
+      <div class="card teal">
+        <h4><span class="pill teal">Activation</span> اپ فیتنس</h4>
+        <p>فقط ۲۸٪ ثبت‌نام‌ها در اولین نشست یک تمرین ثبت می‌کردند.</p>
+        <p class="small" style="margin-top:8px"><strong>اقدام:</strong> آنبوردینگ از ۶ به ۳ صفحه + تمرین راهنمای اول → فعال‌سازی ۵۱٪.</p>
+      </div>
+      <div class="card amber">
+        <h4><span class="pill amber">Retention</span> ابزار مدیریت پروژه</h4>
+        <p>پس از بازطراحی UI، ماندگاری روز ۳۰ از ۲۲٪ به ۱۴٪ افتاد.</p>
+        <p class="small" style="margin-top:8px"><strong>اقدام:</strong> بازگشت + آموزش هدفمند → بازگشت به بالای ۲۰٪.</p>
+      </div>
+    </div>
+
+    <div class="callout teal">
+      <b>درس مشترک</b>
+      عدد به‌تنهایی تصمیم نیست؛ <strong>مقایسه با سگمنت و کوهورت</strong> است که تصمیم را می‌سازد. CPA ارزان‌تر همیشه رشد بهتر نیست.
+    </div>
+
+    <h3>الگوی جدول AARRR برای یک محصول</h3>
+    <table>
+      <thead><tr><th>مرحله</th><th>متریک اصلی</th><th>وضعیت</th><th>هدف</th><th>مالک</th></tr></thead>
+      <tbody>
+        <tr><td>Acquisition</td><td>هزینهٔ جذب هر کاربر واجد شرایط</td><td>۱۸۰ دلار</td><td>۱۲۰ دلار</td><td>Growth</td></tr>
+        <tr><td>Activation</td><td>تکمیل اولین اکشن ارزش</td><td>۲۸٪</td><td>۴۵٪</td><td>Onboarding</td></tr>
+        <tr><td>Retention</td><td>بازگشت هفتهٔ ۴</td><td>۱۸٪</td><td>۲۴٪</td><td>Product</td></tr>
+        <tr><td>Referral</td><td>دعوت موفق به ازای کاربر</td><td>۰٫۱۲</td><td>۰٫۲۰</td><td>Growth</td></tr>
+        <tr><td>Revenue</td><td>تبدیل آزمایش به پرداخت</td><td>۴٪</td><td>۶٪</td><td>Monetization</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ====================== 10. LEADING / LAGGING ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۰۹ / جهت زمان</span>
+    <h2>Leading و Lagging: طیف، نه دو دستهٔ جدا</h2>
+    <p class="lede">پیشروها آیندهٔ نزدیک را پیش‌بینی می‌کنند و در کنترل تیم‌اند؛ پسروها نتیجهٔ گذشته را تأیید می‌کنند و دیر حرکت می‌کنند.</p>
+
+    <div class="grid2">
+      <div class="card teal">
+        <h4>Leading — پیشرو</h4>
+        <ul class="checklist">
+          <li>نزدیک به کار روزمرهٔ تیم؛ در چند روز قابل تغییر.</li>
+          <li>مثال: سرعت سایت، زمان حضور در اپ، ثبت‌نام آزمایشی، نرخ فعال‌سازی، عمق استفاده از قابلیت.</li>
+          <li>محدودیت: نتیجه را تضمین نمی‌کند؛ بر یک نظریهٔ علّی بنا شده است.</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>Lagging — پسرو</h4>
+        <ul class="checklist">
+          <li>نتیجهٔ گذشته؛ ماه‌ها یا سال‌ها طول می‌کشد تا تغییر کند.</li>
+          <li>مثال: درآمد سالانه، MRR، ARPU، ریزش، CSAT، LTV.</li>
+          <li>محدودیت: وقتی عدد را می‌بینی، دیگر برای تغییرش دیر است.</li>
+        </ul>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>پسرو (نتیجه)</th><th>پیشرو جفت‌شده (اقدام)</th><th>چرا جفت می‌شوند؟</th></tr></thead>
+      <tbody>
+        <tr><td>MRR / درآمد</td><td>نرخ فعال‌سازی، زمان تا اولین ارزش</td><td>فعال‌سازی امروز، تبدیل ماه بعد.</td></tr>
+        <tr><td>ریزش (Churn)</td><td>عمق استفاده، تکرار اکشن ارزش</td><td>افت استفاده قبل از لغو ظاهر می‌شود.</td></tr>
+        <tr><td>LTV</td><td>بسامد بازگشت، تعداد قابلیت‌های فعال</td><td>رفتار تکرارشونده، عمر مشتری را می‌سازد.</td></tr>
+        <tr><td>CSAT</td><td>زمان پاسخ، نرخ حل در اولین تماس</td><td>تجربهٔ پشتیبانی، رضایت را می‌سازد.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <b>قاعدهٔ جفت‌سازی</b>
+      هر پسروی مهم را با یک پیشروی قابل کنترل جفت کن. NSM خودش یک <strong>پیشروی درآمد</strong> است، نه پسرو.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 11. DESIGN STEPS (was slide 15) ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۱۰ / دستور کار</span>
+    <h2>هفت گام طراحی معماری متریک</h2>
+    <p class="lede">خروجی این گام‌ها یک «قرارداد متریک» مکتوب است، نه یک داشبورد.</p>
+
+    <div class="step-row"><span class="num">۱</span><p><b>تصمیم را قبل از متریک بنویس.</b> چه تصمیمی با این عدد گرفته می‌شود؟ چه کسی تصمیم‌گیرنده است؟</p></div>
+    <div class="step-row"><span class="num">۲</span><p><b>NSM را انتخاب کن.</b> سه کیفیت: ارزش مشتری، محدودهٔ نفوذ، پیشروی درآمد.</p></div>
+    <div class="step-row"><span class="num">۳</span><p><b>۳ تا ۵ ورودی تعریف کن.</b> از الگوی Breadth / Depth / Frequency / Efficiency کمک بگیر.</p></div>
+    <div class="step-row"><span class="num">۴</span><p><b>AARRR را روی محصولت نقشه کن.</b> برای هر مرحله یک متریک اصلی و یک مالک.</p></div>
+    <div class="step-row"><span class="num">۵</span><p><b>Leading و Lagging را جفت کن.</b> هر پسروی مهم یک پیشروی قابل کنترل داشته باشد.</p></div>
+    <div class="step-row"><span class="num">۶</span><p><b>Guardrail و آستانهٔ اقدام تعیین کن.</b> چه چیزی نباید بدتر شود؟ چه عددی تیم را وادار به توقف می‌کند؟</p></div>
+    <div class="step-row"><span class="num">۷</span><p><b>قرارداد متریک را ثبت کن.</b> نام، پرسش کسب‌وکار، فرمول، جمعیت، بازهٔ زمانی، استثناها، منبع، مالک، دورهٔ به‌روزرسانی، منطقهٔ زمانی، نسخهٔ رویداد و سیاست دادهٔ دیررس.</p></div>
+
+    <table>
+      <thead><tr><th>فیلد قرارداد</th><th>چرا لازم است؟</th><th>مثال</th></tr></thead>
+      <tbody>
+        <tr><td>نام و شناسه</td><td>یک نام در همه‌جا؛ جلوگیری از fork شدن تعریف</td><td><code>activation_rate_v2</code></td></tr>
+        <tr><td>پرسش کسب‌وکار</td><td>عدد را به تصمیم وصل می‌کند</td><td>آیا آنبوردینگ جدید فعال‌سازی را بالا برد؟</td></tr>
+        <tr><td>جمعیت و استثنا</td><td>جلوگیری از مقایسهٔ سیب و پرتقال</td><td>کاربران جدید، بدون حساب‌های آزمایشی داخلی</td></tr>
+        <tr><td>پنجرهٔ زمانی</td><td>ماندگاری قابل مقایسه</td><td>۷ روز از ثبت‌نام، به وقت UTC</td></tr>
+        <tr><td>مالک</td><td>پاسخ‌گویی</td><td>یک نفر، نه یک تیم</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <b>نظم داشبورد</b>
+      روند و خط پایه را کنار هم نشان بده؛ مالک، تازگی داده، تعریف و آستانهٔ اقدام را اضافه کن. داشبورد یکپارچه فقط وقتی مفید است که تعریف‌های زیرینش حاکمیت داشته باشند.
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 12. LINKS (was slide 19) ====================== -->
+<section class="slide">
+  <div class="slide-inner">
+    <span class="kicker">۱۱ / ادامهٔ مسیر</span>
+    <h2>منابع مفید و لینک‌ها</h2>
+    <p class="lede">همهٔ لینک‌ها در زمان تهیهٔ ارائه بررسی شده‌اند؛ برای جزئیات به منبع اصلی مراجعه کنید.</p>
+
+    <ul class="links">
+      <li><a href="https://amplitude.com/blog/good-bad-north-star-metric" target="_blank" rel="noopener">Amplitude — What Makes a Good vs Bad North Star Metric</a><span class="desc">تعریف NSM، سه کیفیت، مثال‌های صنعتی و تفاوت NSM با KPI.</span></li>
+      <li><a href="https://amplitude.com/blog/product-north-star-metric" target="_blank" rel="noopener">Amplitude — Every Product Needs a North Star Metric</a><span class="desc">چگونه NSM را پیدا کنیم و از کدام تله‌ها دوری کنیم.</span></li>
+      <li><a href="https://amplitude.com/resources/north-star-playbook" target="_blank" rel="noopener">Amplitude — The North Star Playbook</a><span class="desc">ورودی‌ها، الگوهای Breadth/Depth/Frequency/Efficiency.</span></li>
+      <li><a href="https://amplitude.com/blog/map-your-metrics" target="_blank" rel="noopener">Amplitude — Leading vs. Lagging Indicators</a><span class="desc">طیف پیشرو/پسرو و تمرین فهرست متریک‌ها.</span></li>
+      <li><a href="https://mixpanel.com/blog/kpi-trees/" target="_blank" rel="noopener">Mixpanel — KPI Trees 101</a><span class="desc">ساخت درخت متریک، سه لایه و مثال‌های عددی.</span></li>
+      <li><a href="https://www.reforge.com/guides/identify-key-product-metrics-with-an-altitude-scorecard" target="_blank" rel="noopener">Reforge — Identify Key Product Metrics with an Altitude Scorecard</a><span class="desc">نقشهٔ ارتفاع، سه سطح و مثال Jira.</span></li>
+      <li><a href="https://www.netguru.com/blog/vanity-metrics-vs-actionable-metrics" target="_blank" rel="noopener">Netguru — Vanity Metrics vs Actionable Metrics</a><span class="desc">چهار آزمون تشخیص و سه آزمون 3A.</span></li>
+      <li><a href="https://www.romanpichler.com/blog/product-strategy-okrs-and-kpis/" target="_blank" rel="noopener">Roman Pichler — How to Combine Product Strategy, OKRs, and KPIs</a><span class="desc">رابطهٔ استراتژی، OKR و KPI.</span></li>
+      <li><a href="https://www.forbes.com/councils/forbescommunicationscouncil/2026/05/06/aarrr-marketing-the-pirate-framework-that-helps-businesses-grow/" target="_blank" rel="noopener">Forbes — AARRR Marketing: The Pirate Framework</a><span class="desc">مرور پنج مرحله و منطق تشخیصی قیف.</span></li>
+      <li><a href="https://www.inetsoft.com/info/aarrr-dashboards/" target="_blank" rel="noopener">Inetsoft — AARRR Dashboards</a><span class="desc">متریک‌های هر مرحله + سه مثال عددی.</span></li>
+      <li><a href="https://productschool.com/blog/product-management-2/north-star-metric" target="_blank" rel="noopener">Product School — North Star Metric</a><span class="desc">راهنمای کاربردی انتخاب NSM.</span></li>
+      <li><a href="https://leananalyticsbook.com/" target="_blank" rel="noopener">Lean Analytics (book)</a><span class="desc">منبع چهار معیار متریک خوب و تفکر مرحله‌ای رشد.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ====================== CONTROLS ====================== -->
+<div class="controls">
+  <button id="prev" type="button">→ قبلی</button>
+  <span class="count" id="count">1 / 12</span>
+  <button id="next" type="button">بعدی ←</button>
+</div>
+<div class="hint">← → جابه‌جایی · F تمام‌صفحه · P چاپ/PDF</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0;
+  var bar = document.getElementById('bar');
+  var count = document.getElementById('count');
+  var btnPrev = document.getElementById('prev');
+  var btnNext = document.getElementById('next');
+  var DECK_TITLE = 'معماری متریک‌های محصول';
+
+  function fa(n){
+    try { return n.toLocaleString('fa-IR'); } catch(e){ return String(n); }
+  }
+
+  function textOf(el){
+    if(!el) return '';
+    var clone = el.cloneNode(true);
+    var brs = clone.querySelectorAll('br');
+    Array.prototype.forEach.call(brs, function(br){
+      br.parentNode.replaceChild(document.createTextNode(' '), br);
+    });
+    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function slideHeading(slide){
+    var el = slide.querySelector('.title-box h1')
+          || slide.querySelector('.slide-inner h2')
+          || slide.querySelector('h2')
+          || slide.querySelector('h1');
+    return textOf(el) || DECK_TITLE;
+  }
+
+  function scrollToTop(){
+    var se = document.scrollingElement || document.documentElement;
+    if (se) se.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    try { window.scrollTo(0, 0); } catch(e){}
+    slides.forEach(function(s){ s.scrollTop = 0; });
+  }
+
+  function show(n){
+    if(n < 0) n = 0;
+    if(n > slides.length - 1) n = slides.length - 1;
+    idx = n;
+
+    slides.forEach(function(s, i){
+      s.classList.toggle('active', i === idx);
+    });
+
+    bar.style.width = ((idx + 1) / slides.length * 100) + '%';
+    count.textContent = fa(idx + 1) + ' / ' + fa(slides.length);
+    document.title = slideHeading(slides[idx]);
+
+    btnPrev.disabled = (idx === 0);
+    btnNext.disabled = (idx === slides.length - 1);
+
+    scrollToTop();
+  }
+
+  btnNext.addEventListener('click', function(){ show(idx + 1); });
+  btnPrev.addEventListener('click', function(){ show(idx - 1); });
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    var t = e.target;
+    var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if(typing) return;
+
+    if(k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown'){
+      e.preventDefault(); show(idx + 1);
+    } else if(k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp'){
+      e.preventDefault(); show(idx - 1);
+    } else if(k === ' ' || k === 'Spacebar'){
+      if(t && t.tagName === 'BUTTON') return;
+      e.preventDefault(); show(idx + 1);
+    } else if(k === 'Home'){ e.preventDefault(); show(0); }
+    else if(k === 'End'){ e.preventDefault(); show(slides.length - 1); }
+    else if(k === 'f' || k === 'F'){
+      if(!document.fullscreenElement){
+        if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+      } else {
+        if(document.exitFullscreen) document.exitFullscreen();
+      }
+    } else if(k === 'p' || k === 'P'){ window.print(); }
+  });
+
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if(Math.abs(dx) > 60){
+      if(dx < 0) show(idx + 1); else show(idx - 1);
+    }
+    x0 = null;
+  }, {passive:true});
+
+  show(0);
+})();
+</script>
+</body>
+</html>
