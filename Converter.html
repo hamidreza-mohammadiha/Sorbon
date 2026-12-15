@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Excel → JSON | Data Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+/* ============================ THEME TOKENS ============================ */
+:root{
+  --bg:#eef2f7;
+  --panel:#ffffff;
+  --line:#e2e8f0;
+  --ink:#0f172a;
+  --muted:#64748b;
+
+  --blue:#2563eb;
+  --blue-soft:#eff6ff;
+
+  --red:#dc2626;
+  --red-soft:#fef2f2;
+
+  --good:#059669;
+  --bad:#dc2626;
+
+  --amber:#b45309;
+  --amber-bg:#fffbeb;
+  --amber-line:#fde68a;
+
+  --radius:12px;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 10px 28px -18px rgba(15,23,42,.35);
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220;
+  --panel:#111a2b;
+  --line:#1e2a3d;
+  --ink:#e6edf7;
+  --muted:#93a4bd;
+
+  --blue:#3b82f6;
+  --blue-soft:#13243d;
+
+  --red:#f87171;
+  --red-soft:#2a1417;
+
+  --good:#34d399;
+  --bad:#f87171;
+
+  --amber:#fbbf24;
+  --amber-bg:#2a2211;
+  --amber-line:#4a3a16;
+
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 28px -18px rgba(0,0,0,.9);
+}
+
+/* ============================ BASE ============================ */
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Inter","Vazirmatn",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  padding:16px;
+  -webkit-font-smoothing:antialiased;
+  transition:background .2s ease,color .2s ease;
+}
+[dir="auto"],.rtl{font-family:"Vazirmatn","Inter",system-ui,sans-serif;}
+.app{max-width:1320px;margin:0 auto;}
+.hidden{display:none !important;}
+.mono{font-family:var(--mono);font-size:12px;}
+
+/* ============================ HEADER ============================ */
+.header{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:14px 18px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+}
+.brand{display:flex;align-items:center;gap:14px;min-width:0;}
+.theme-toggle{
+  width:38px;height:38px;flex:0 0 38px;
+  border:1px solid var(--line);
+  background:var(--blue-soft);
+  color:var(--ink);
+  border-radius:10px;
+  font-size:16px;line-height:1;
+  cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .15s ease,background .15s ease;
+}
+.theme-toggle:hover{transform:translateY(-1px);}
+.theme-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+.header h1{font-size:18px;font-weight:700;letter-spacing:-.2px;white-space:nowrap;}
+.header h1 .sep{color:var(--muted);font-weight:400;}
+.subtitle{font-size:12px;color:var(--muted);margin-top:2px;}
+.header-status{
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+  background:var(--bg);
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:0 0 8px;}
+.dot.busy{background:var(--amber);animation:pulse 1s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ============================ CARDS ============================ */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.card-head h2{font-size:14px;font-weight:650;letter-spacing:-.1px;}
+.card-head .spacer{flex:1;}
+.step{
+  width:24px;height:24px;flex:0 0 24px;border-radius:50%;
+  background:var(--blue);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;
+}
+.hint{font-size:12px;color:var(--muted);line-height:1.55;}
+.hint code{background:var(--blue-soft);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px;}
+
+/* ============================ DROPZONE ============================ */
+.dropzone{
+  border:2px dashed var(--line);
+  border-radius:var(--radius);
+  background:var(--bg);
+  padding:26px 18px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease,background .15s ease,transform .15s ease;
+  outline:none;
+}
+.dropzone:hover,.dropzone:focus-visible{border-color:var(--blue);background:var(--blue-soft);}
+.dropzone.dragover{border-color:var(--blue);background:var(--blue-soft);transform:scale(1.005);}
+.dz-icon{font-size:26px;line-height:1;margin-bottom:8px;}
+.dz-title{font-size:14px;font-weight:600;}
+.dz-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+.link-btn{
+  background:none;border:0;color:var(--blue);font:inherit;font-weight:600;
+  cursor:pointer;text-decoration:underline;padding:0;
+}
+.link-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px;}
+
+.file-info{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-top:12px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg);
+  font-size:13px;
+}
+.file-info .fname{font-weight:650;word-break:break-all;}
+.file-info .fmeta{color:var(--muted);font-size:12px;}
+
+/* ============================ FORM ============================ */
+.field-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;}
+.field-row label{font-size:12px;color:var(--muted);min-width:120px;}
+select,input[type="text"],input[type="number"]{
+  font:inherit;
+  font-size:13px;
+  padding:7px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--panel);
+  color:var(--ink);
+  outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+  max-width:100%;
+}
+select:focus,input[type="text"]:focus,input[type="number"]:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent);
+}
+input[type="number"]{width:90px;}
+select{min-width:180px;cursor:pointer;}
+select:disabled,input:disabled{opacity:.55;cursor:not-allowed;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 22px;}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+.setting{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.setting label{font-size:12px;font-weight:600;color:var(--muted);}
+.setting .sub{font-size:11px;color:var(--muted);font-weight:400;}
+
+.check{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;cursor:pointer;user-select:none;
+  padding:6px 0;
+}
+.check input[type="checkbox"]{
+  width:16px;height:16px;accent-color:var(--blue);cursor:pointer;flex:0 0 16px;
+}
+.check:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px;}
+
+/* ============================ COLUMN CONFIG ============================ */
+.col-config{
+  margin-top:14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:auto;
+  max-height:280px;
+  background:var(--panel);
+}
+.col-table{width:100%;border-collapse:collapse;font-size:12px;}
+.col-table th{
+  position:sticky;top:0;z-index:2;
+  background:var(--blue-soft);
+  color:var(--muted);
+  font-weight:650;font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+  padding:8px 10px;text-align:left;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+.col-table td{
+  padding:6px 10px;border-bottom:1px solid var(--line);
+  vertical-align:middle;
+}
+.col-table tr:last-child td{border-bottom:0;}
+.col-table td.col-letter{font-family:var(--mono);font-weight:700;color:var(--blue);width:46px;}
+.col-table td.col-header{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.col-table select{min-width:120px;padding:5px 8px;font-size:12px;}
+
+/* ============================ BANNERS ============================ */
+.banner{
+  display:flex;gap:8px;align-items:flex-start;
+  border:1px solid var(--amber-line);
+  background:var(--amber-bg);
+  color:var(--amber);
+  border-radius:10px;
+  padding:10px 12px;
+  font-size:12.5px;
+  line-height:1.5;
+  margin-top:12px;
+}
+.banner.error{border-color:color-mix(in srgb,var(--red) 35%,transparent);background:var(--red-soft);color:var(--red);}
+.banner.good{border-color:color-mix(in srgb,var(--good) 35%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent);color:var(--good);}
+
+/* ============================ BUTTONS ============================ */
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.btn{
+  font:inherit;font-size:13px;font-weight:650;
+  border:1px solid transparent;
+  border-radius:9px;
+  padding:9px 16px;
+  cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:transform .12s ease,filter .12s ease,opacity .12s ease;
+  white-space:nowrap;
+}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04);}
+.btn:active:not(:disabled){transform:translateY(0);}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn.primary{background:var(--blue);color:#fff;}
+.btn.success{background:var(--good);color:#fff;}
+.btn.outline{background:var(--panel);color:var(--ink);border-color:var(--line);}
+.btn.outline:hover:not(:disabled){border-color:var(--blue);color:var(--blue);}
+.btn.danger{background:var(--panel);color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent);}
+.btn.danger:hover:not(:disabled){background:var(--red-soft);}
+
+/* ============================ PROGRESS ============================ */
+.progress-wrap{display:flex;align-items:center;gap:12px;margin-top:12px;}
+.progress-bar{
+  flex:1;height:8px;border-radius:999px;background:var(--line);overflow:hidden;
+}
+.progress-fill{
+  height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,var(--blue),color-mix(in srgb,var(--blue) 55%,#22d3ee));
+  transition:width .12s linear;
+}
+.progress-text{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:190px;text-align:right;}
+
+/* ============================ TABS ============================ */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap;}
+.tab{
+  background:none;border:0;border-bottom:2px solid transparent;
+  font:inherit;font-size:13px;font-weight:600;color:var(--muted);
+  padding:8px 12px;cursor:pointer;border-radius:8px 8px 0 0;
+  transition:color .15s ease,border-color .15s ease,background .15s ease;
+}
+.tab:hover{color:var(--ink);background:var(--blue-soft);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;}
+
+/* ============================ TABLES ============================ */
+.table-scroll{
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:auto;
+  max-height:420px;
+  background:var(--panel);
+}
+.preview-table{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%;}
+.preview-table th{
+  position:sticky;top:0;z-index:3;
+  background:var(--blue-soft);
+  color:var(--muted);
+  font-weight:650;font-size:11px;
+  padding:8px 10px;text-align:left;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+  max-width:340px;overflow:hidden;text-overflow:ellipsis;
+}
+.preview-table td{
+  padding:6px 10px;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+  max-width:340px;overflow:hidden;text-overflow:ellipsis;
+  font-family:var(--mono);
+  font-size:12px;
+  unicode-bidi:isolate;
+}
+.preview-table tr:last-child td{border-bottom:0;}
+.preview-table tbody tr:hover td{background:var(--blue-soft);}
+.preview-table td.rowno{
+  color:var(--muted);background:var(--bg);
+  position:sticky;left:0;z-index:2;
+  font-size:11px;text-align:right;
+  border-right:1px solid var(--line);
+}
+.preview-table th.rowno{position:sticky;left:0;z-index:4;background:var(--blue-soft);border-right:1px solid var(--line);}
+.preview-table td.num{text-align:right;font-variant-numeric:tabular-nums;}
+.preview-table td.nul{color:var(--muted);font-style:italic;font-size:11px;}
+.preview-table td.invalid{
+  background:var(--red-soft) !important;
+  color:var(--red);
+  border-left:2px solid var(--red);
+  border-right:2px solid var(--red);
+}
+.preview-table td.date{color:var(--blue);}
+
+.json-preview{
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--bg);
+  padding:12px;
+  max-height:420px;
+  overflow:auto;
+  font-family:var(--mono);
+  font-size:12px;
+  line-height:1.6;
+  white-space:pre;
+  tab-size:2;
+  color:var(--ink);
+}
+
+/* ============================ STATS ============================ */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+  gap:10px;
+}
+.stat{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+  background:var(--bg);
+  min-width:0;
+}
+.stat .k{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;display:block;margin-bottom:3px;}
+.stat .v{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+.stat.warn .v{color:var(--amber);}
+.stat.bad .v{color:var(--red);}
+.stat.good .v{color:var(--good);}
+
+.issues-section{margin-top:16px;}
+.issues-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.issues-head h3{font-size:12.5px;font-weight:650;}
+.badge{
+  font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:999px;
+  background:var(--bg);color:var(--muted);
+  border:1px solid var(--line);
+}
+.badge.bad{background:var(--red-soft);color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,transparent);}
+.badge.warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line);}
+.badge.good{background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,transparent);}
+
+/* ============================ TOAST ============================ */
+.toast{
+  position:fixed;right:18px;bottom:18px;z-index:60;
+  background:var(--ink);color:var(--panel);
+  padding:11px 16px;border-radius:10px;
+  font-size:13px;font-weight:550;
+  box-shadow:0 12px 32px -10px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(14px);
+  pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+  max-width:min(420px,calc(100vw - 36px));
+}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.error{background:var(--red);color:#fff;}
+.toast.success{background:var(--good);color:#fff;}
+
+footer{
+  text-align:center;font-size:11.5px;color:var(--muted);
+  padding:14px 0 6px;
+}
+
+/* ============================ SCROLLBARS ============================ */
+*::-webkit-scrollbar{width:10px;height:10px;}
+*::-webkit-scrollbar-track{background:transparent;}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px;border:2px solid var(--panel);}
+*::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 55%,transparent);}
+
+/* ============================ RESPONSIVE ============================ */
+@media(max-width:700px){
+  body{padding:10px;}
+  .header{padding:12px 14px;}
+  .header h1{font-size:15px;white-space:normal;}
+  .card{padding:14px;}
+  .progress-text{min-width:0;font-size:11px;}
+  .progress-wrap{flex-wrap:wrap;}
+  .field-row label{min-width:0;width:100%;}
+  .col-table td.col-header{max-width:160px;}
+  .preview-table td,.preview-table th{max-width:200px;}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ======================= HEADER ======================= -->
+  <header class="header">
+    <div class="brand">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+      <div>
+        <h1>Excel → JSON <span class="sep">|</span> Data Converter</h1>
+        <p class="subtitle">Local processing. Structured output. Data integrity.</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+  </header>
+
+  <!-- ======================= 1 · UPLOAD ======================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step">1</span>
+      <h2>Upload Excel File</h2>
+    </div>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop an Excel file here or press Enter to browse">
+      <div class="dz-icon" aria-hidden="true">📄</div>
+      <div class="dz-title">Drag &amp; drop your Excel file here</div>
+      <div class="dz-sub">
+        or <button type="button" class="link-btn" id="browseBtn">browse files</button>
+        &nbsp;·&nbsp; supported formats: <code>.xlsx</code>, <code>.xls</code>
+      </div>
+      <input type="file" id="fileInput" class="hidden"
+             accept=".xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
+    </div>
+
+    <div class="file-info hidden" id="fileInfo">
+      <span aria-hidden="true">✅</span>
+      <span class="fname" id="fileName">—</span>
+      <span class="fmeta" id="fileMeta">—</span>
+    </div>
+
+    <div class="field-row">
+      <label for="sheetSelect">Worksheet</label>
+      <select id="sheetSelect" disabled aria-label="Worksheet selector"></select>
+      <span class="hint" id="sheetInfo"></span>
+    </div>
+  </section>
+
+  <!-- ======================= 2 · SETTINGS ======================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step">2</span>
+      <h2>Conversion Settings</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="setting">
+        <label for="profileSelect">Conversion profile</label>
+        <select id="profileSelect">
+          <option value="sap" selected>SAP Pricing Data — 11 columns (A–K)</option>
+          <option value="general">General Conversion — auto-detect</option>
+        </select>
+        <span class="sub" id="profileHint">Fixed schema: material ID, description, UoM, six prices, two validity dates.</span>
+      </div>
+
+      <div class="setting">
+        <label for="headerRows">Header rows to skip</label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input type="number" id="headerRows" value="1" min="0" max="50" step="1" aria-label="Header rows to skip" />
+          <label class="check" for="includeHeaders" style="padding:0;">
+            <input type="checkbox" id="includeHeaders" />
+            <span>Include header rows in output</span>
+          </label>
+        </div>
+        <span class="sub">Headers are excluded from the JSON output by default.</span>
+      </div>
+
+      <div class="setting">
+        <label for="outputName">Output filename</label>
+        <input type="text" id="outputName" placeholder="filename_array.json" />
+        <span class="sub">Defaults to <code>{original_filename}_array.json</code>.</span>
+      </div>
+
+      <div class="setting">
+        <label>Options</label>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;">
+          <label class="check" for="removeEmpty">
+            <input type="checkbox" id="removeEmpty" checked />
+            <span>Remove completely empty rows</span>
+          </label>
+          <label class="check" for="prettyPrint">
+            <input type="checkbox" id="prettyPrint" checked />
+            <span>Pretty-print JSON</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner hidden" id="structureWarning" role="status"></div>
+
+    <div class="col-config hidden" id="colConfigWrap">
+      <table class="col-table">
+        <thead>
+          <tr>
+            <th scope="col">Col</th>
+            <th scope="col">Header</th>
+            <th scope="col">Data type</th>
+          </tr>
+        </thead>
+        <tbody id="colConfigBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ======================= 3 · PREVIEW ======================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step">3</span>
+      <h2>Data Preview</h2>
+      <span class="spacer"></span>
+      <span class="hint">First 20 records · full dataset kept in memory</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="original" role="tab" aria-selected="true" type="button">Original Excel values</button>
+      <button class="tab" data-tab="converted" role="tab" aria-selected="false" type="button">Converted values</button>
+      <button class="tab" data-tab="json" role="tab" aria-selected="false" type="button">JSON</button>
+    </div>
+
+    <div id="panel-original">
+      <div class="table-scroll" id="originalTableWrap">
+        <div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">No file loaded.</div>
+      </div>
+    </div>
+
+    <div id="panel-converted" class="hidden">
+      <div class="table-scroll" id="convertedTableWrap">
+        <div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">Run a conversion to see converted values.</div>
+      </div>
+    </div>
+
+    <div id="panel-json" class="hidden">
+      <div class="json-preview" id="jsonPreview">Run a conversion to see the JSON preview.</div>
+    </div>
+  </section>
+
+  <!-- ======================= 4 · VALIDATION ======================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step">4</span>
+      <h2>Validation Summary</h2>
+      <span class="spacer"></span>
+      <span class="badge" id="integrityBadge">Not validated</span>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat"><span class="k">Source rows</span><span class="v" id="stSourceRows">—</span></div>
+      <div class="stat"><span class="k">Output records</span><span class="v" id="stOutputRecords">—</span></div>
+      <div class="stat"><span class="k">Columns</span><span class="v" id="stColumns">—</span></div>
+      <div class="stat"><span class="k">Empty cells</span><span class="v" id="stEmptyCells">—</span></div>
+      <div class="stat"><span class="k">Invalid cells</span><span class="v" id="stInvalidCells">—</span></div>
+      <div class="stat"><span class="k">Duplicate records</span><span class="v" id="stDuplicates">—</span></div>
+      <div class="stat"><span class="k">Invalid dates</span><span class="v" id="stInvalidDates">—</span></div>
+      <div class="stat"><span class="k">Output file size</span><span class="v" id="stFileSize">—</span></div>
+      <div class="stat"><span class="k">Conversion duration</span><span class="v" id="stDuration">—</span></div>
+      <div class="stat"><span class="k">Skipped empty rows</span><span class="v" id="stSkipped">—</span></div>
+    </div>
+
+    <div id="issuesBox" class="banner hidden" role="status" style="margin-top:14px;"></div>
+
+    <div class="issues-section">
+      <div class="issues-head">
+        <h3>Conversion errors</h3>
+        <span class="badge" id="errorCountBadge">0</span>
+      </div>
+      <div class="table-scroll" id="errorTableWrap" style="max-height:260px;">
+        <div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No conversion errors.</div>
+      </div>
+    </div>
+
+    <div class="issues-section">
+      <div class="issues-head">
+        <h3>Warnings</h3>
+        <span class="badge" id="warnCountBadge">0</span>
+      </div>
+      <div class="table-scroll" id="warnTableWrap" style="max-height:220px;">
+        <div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No warnings.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 5 · ACTIONS ======================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step">5</span>
+      <h2>Actions</h2>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="convertBtn" type="button" disabled>⚙️ Convert to JSON</button>
+      <button class="btn success" id="downloadBtn" type="button" disabled>⬇️ Download JSON</button>
+      <button class="btn outline" id="copyBtn" type="button" disabled>📋 Copy JSON</button>
+      <button class="btn danger" id="resetBtn" type="button">↺ Reset</button>
+    </div>
+
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0%</span>
+    </div>
+
+    <div class="banner hidden" id="staleBanner" role="status" style="margin-top:14px;">
+      Settings changed after the last conversion — re-run <strong>Convert to JSON</strong> before downloading.
+    </div>
+  </section>
+
+  <footer>
+    Excel → JSON · All processing happens locally in your browser · No data is ever uploaded.
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================================================================
+     CONSTANTS
+     ====================================================================== */
+  const SAP_TYPES = ['string','string','string','number','number','number','number','number','number','date','date'];
+  const SAP_HEADERS = [
+    'Material ID','Material Description','Unit of Measure',
+    'Price 1','Price 2','Price 3','Price 4','Price 5','Price 6',
+    'Valid From','Valid To'
+  ];
+  const MAX_ISSUES = 500;
+  const PREVIEW_ROWS = 20;
+  const CHUNK_SIZE = 4000;
+  const MAX_COLUMN_CONFIG_UI = 200;
+
+  const EXCEL_ERRORS = {
+    0x00: '#NULL!', 0x07: '#DIV/0!', 0x0F: '#VALUE!', 0x17: '#REF!',
+    0x1D: '#NAME?', 0x24: '#NUM!', 0x2A: '#N/A', 0x2B: '#GETTING_DATA'
+  };
+
+  /* ======================================================================
+     DOM REFERENCES
+     ====================================================================== */
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    themeToggle: $('themeToggle'),
+    statusDot: $('statusDot'),
+    statusText: $('statusText'),
+
+    dropzone: $('dropzone'),
+    browseBtn: $('browseBtn'),
+    fileInput: $('fileInput'),
+    fileInfo: $('fileInfo'),
+    fileName: $('fileName'),
+    fileMeta: $('fileMeta'),
+    sheetSelect: $('sheetSelect'),
+    sheetInfo: $('sheetInfo'),
+
+    profileSelect: $('profileSelect'),
+    profileHint: $('profileHint'),
+    headerRows: $('headerRows'),
+    includeHeaders: $('includeHeaders'),
+    outputName: $('outputName'),
+    removeEmpty: $('removeEmpty'),
+    prettyPrint: $('prettyPrint'),
+    structureWarning: $('structureWarning'),
+    colConfigWrap: $('colConfigWrap'),
+    colConfigBody: $('colConfigBody'),
+
+    originalTableWrap: $('originalTableWrap'),
+    convertedTableWrap: $('convertedTableWrap'),
+    jsonPreview: $('jsonPreview'),
+
+    integrityBadge: $('integrityBadge'),
+    stSourceRows: $('stSourceRows'),
+    stOutputRecords: $('stOutputRecords'),
+    stColumns: $('stColumns'),
+    stEmptyCells: $('stEmptyCells'),
+    stInvalidCells: $('stInvalidCells'),
+    stDuplicates: $('stDuplicates'),
+    stInvalidDates: $('stInvalidDates'),
+    stFileSize: $('stFileSize'),
+    stDuration: $('stDuration'),
+    stSkipped: $('stSkipped'),
+    issuesBox: $('issuesBox'),
+    errorCountBadge: $('errorCountBadge'),
+    errorTableWrap: $('errorTableWrap'),
+    warnCountBadge: $('warnCountBadge'),
+    warnTableWrap: $('warnTableWrap'),
+
+    convertBtn: $('convertBtn'),
+    downloadBtn: $('downloadBtn'),
+    copyBtn: $('copyBtn'),
+    resetBtn: $('resetBtn'),
+    progressWrap: $('progressWrap'),
+    progressFill: $('progressFill'),
+    progressText: $('progressText'),
+    staleBanner: $('staleBanner'),
+
+    toast: $('toast')
+  };
+
+  /* ======================================================================
+     STATE
+     ====================================================================== */
+  const state = {
+    fileName: '',
+    fileSize: 0,
+    workbook: null,
+    sheetNames: [],
+    sheetName: '',
+    ws: null,
+    range: null,
+    colCount: 0,
+    rowCount: 0,
+    date1904: false,
+    letters: [],
+    columns: [],
+    result: null,
+    isConverting: false,
+    isStale: false,
+    previewTab: 'original'
+  };
+
+  /* ======================================================================
+     SMALL UTILITIES
+     ====================================================================== */
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const pad4 = (n) => String(n).padStart(4, '0');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function formatBytes(bytes) {
+    if (!isFinite(bytes) || bytes < 0) return '—';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  }
+
+  function formatNumber(n) {
+    if (!isFinite(n)) return '—';
+    return n.toLocaleString('en-US');
+  }
+
+  let toastTimer = null;
+  function toast(message, kind) {
+    el.toast.textContent = message;
+    el.toast.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.toast.className = 'toast'; }, 3600);
+  }
+
+  function setStatus(text, busy) {
+    el.statusText.textContent = text;
+    el.statusDot.classList.toggle('busy', !!busy);
+  }
+
+  function showProgress(show) {
+    el.progressWrap.classList.toggle('hidden', !show);
+  }
+
+  function setProgress(pct, text) {
+    const p = Math.max(0, Math.min(100, Math.round(pct)));
+    el.progressFill.style.width = p + '%';
+    el.progressText.textContent = text || (p + '%');
+  }
+
+  /* ======================================================================
+     THEME
+     ====================================================================== */
+  (function initTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('x2j_theme'); } catch (e) { /* ignore */ }
+    const theme = saved === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    el.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+  })();
+
+  el.themeToggle.addEventListener('click', function () {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    el.themeToggle.textContent = next === 'dark' ? '☀️' : '🌙';
+    try { localStorage.setItem('x2j_theme', next); } catch (e) { /* ignore */ }
+  });
+
+  /* ======================================================================
+     CELL HELPERS
+     ====================================================================== */
+  function getCell(ws, relIndex, rowIndex) {
+    return ws[state.letters[relIndex] + (rowIndex + 1)] || null;
+  }
+
+  function cellText(cell) {
+    if (!cell) return '';
+    if (cell.w !== undefined && cell.w !== null) return String(cell.w);
+    if (cell.v === undefined || cell.v === null) return '';
+    if (cell.t === 'e') return EXCEL_ERRORS[cell.v] || ('#ERR' + cell.v);
+    return String(cell.v);
+  }
+
+  function cellIsEmpty(cell) {
+    if (!cell) return true;
+    if (cell.t === 'z') return true;
+    if (cell.v === undefined || cell.v === null) return true;
+    if (cell.t === 's' && cell.v === '') return true;
+    return false;
+  }
+
+  function isDateFormatCode(z) {
+    if (!z) return false;
+    try {
+      if (window.XLSX && XLSX.SSF && typeof XLSX.SSF.is_date === 'function') {
+        return XLSX.SSF.is_date(z);
+      }
+    } catch (e) { /* fall through to heuristic */ }
+    const s = String(z);
+    if (/^[#0.,%\s]+$/.test(s)) return false;
+    return /[ymd]/i.test(s) || /[hms]/i.test(s);
+  }
+
+  /* ----------------------------------------------------------------------
+     Number → plain string (no scientific notation)
+     ---------------------------------------------------------------------- */
+  function expandExponential(str) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(str);
+    if (!m) return str;
+    const sign = m[1];
+    const intPart = m[2];
+    const frac = m[3] || '';
+    const exp = parseInt(m[4], 10);
+    const digits = intPart + frac;
+    const pointPos = intPart.length + exp;
+    let out;
+    if (pointPos <= 0) {
+      out = '0.' + '0'.repeat(-pointPos) + digits;
+    } else if (pointPos >= digits.length) {
+      out = digits + '0'.repeat(pointPos - digits.length);
+    } else {
+      out = digits.slice(0, pointPos) + '.' + digits.slice(pointPos);
+    }
+    return sign + out;
+  }
+
+  function numberToPlainString(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return String(n);
+    if (Number.isInteger(n)) {
+      if (Math.abs(n) < 1e21) return n.toFixed(0);
+      try { return BigInt(n).toString(); } catch (e) { return expandExponential(String(n)); }
+    }
+    const s = String(n);
+    if (s.indexOf('e') === -1 && s.indexOf('E') === -1) return s;
+    return expandExponential(s);
+  }
+
+  /* ----------------------------------------------------------------------
+     Digit normalization (Persian / Arabic-Indic → ASCII)
+     ---------------------------------------------------------------------- */
+  function normalizeDigits(str) {
+    let out = '';
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      if (c >= 0x06F0 && c <= 0x06F9) out += String.fromCharCode(48 + (c - 0x06F0));
+      else if (c >= 0x0660 && c <= 0x0669) out += String.fromCharCode(48 + (c - 0x0660));
+      else out += str[i];
+    }
+    return out;
+  }
+
+  function hasPersianDigits(str) {
+    return /[\u06F0-\u06F9\u0660-\u0669]/.test(str);
+  }
+
+  /* ----------------------------------------------------------------------
+     Date helpers
+     ---------------------------------------------------------------------- */
+  function serialToISO(serial, date1904) {
+    if (typeof serial !== 'number' || !isFinite(serial)) return null;
+    if (serial < 0 || serial > 2958466) return null;
+
+    let n = date1904 ? serial + 1462 : serial;
+    let days = Math.floor(n);
+    const frac = n - days;
+
+    // Compensate for Excel's phantom 1900-02-29 leap day.
+    if (!date1904 && days < 61) days += 1;
+
+    const ms = Math.round((days + frac) * 86400000);
+    const d = new Date(Date.UTC(1899, 11, 30) + ms);
+    if (isNaN(d.getTime())) return null;
+
+    const y = d.getUTCFullYear();
+    const mo = d.getUTCMonth() + 1;
+    const da = d.getUTCDate();
+
+    if (y < 1000 || y > 9999) return null;
+    return pad4(y) + '-' + pad2(mo) + '-' + pad2(da);
+  }
+
+  function daysInMonth(y, m) {
+    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+  }
+
+  function parseDateString(raw) {
+    let s = String(raw).trim();
+    if (!s) return null;
+    s = normalizeDigits(s);
+
+    // YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD (optionally with a time part)
+    let m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T].*)?$/.exec(s);
+    if (m) {
+      return { y: +m[1], mo: +m[2], d: +m[3], ambiguous: false };
+    }
+
+    // YYYYMMDD
+    m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+    if (m) {
+      return { y: +m[1], mo: +m[2], d: +m[3], ambiguous: false };
+    }
+
+    // DD/MM/YYYY or MM/DD/YYYY
+    m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?:[ T].*)?$/.exec(s);
+    if (m) {
+      const a = +m[1], b = +m[2], y = +m[3];
+      if (a > 12 && b <= 12) return { y: y, mo: b, d: a, ambiguous: false };
+      if (b > 12 && a <= 12) return { y: y, mo: a, d: b, ambiguous: false };
+      return { y: y, mo: 0, d: 0, ambiguous: true };
+    }
+
+    return null;
+  }
+
+  function buildISODate(parts) {
+    const y = parts.y, mo = parts.mo, d = parts.d;
+    if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(d)) return null;
+    if (y < 1000 || y > 9999) return null;
+    if (mo < 1 || mo > 12) return null;
+    if (d < 1 || d > daysInMonth(y, mo)) return null;
+    return pad4(y) + '-' + pad2(mo) + '-' + pad2(d);
+  }
+
+  /* ======================================================================
+     VALUE CONVERTERS
+     Each returns { value } | { empty: true } | { error, rawText } | { value, warning }
+     ====================================================================== */
+
+  function convertToString(cell, rawText) {
+    if (cell.t === 's') return { value: String(cell.v) };
+
+    if (cell.t === 'n') {
+      // Preserve leading zeros when the cell format encodes them.
+      if (cell.z && typeof cell.z === 'string' && /^0+$/.test(cell.z) &&
+          cell.w !== undefined && /^\d+$/.test(String(cell.w))) {
+        return { value: String(cell.w) };
+      }
+      return { value: numberToPlainString(cell.v) };
+    }
+
+    if (cell.t === 'b') return { value: cell.v ? 'TRUE' : 'FALSE' };
+
+    if (cell.t === 'd' && cell.v instanceof Date) {
+      const d = cell.v;
+      return { value: pad4(d.getUTCFullYear()) + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) };
+    }
+
+    return { value: rawText };
+  }
+
+  function convertToNumber(cell, rawText) {
+    if (cell.t === 'n') {
+      if (!isFinite(cell.v)) return { error: 'Non-finite number', value: null, rawText: rawText };
+      return { value: cell.v };
+    }
+
+    if (cell.t === 'b') return { value: cell.v ? 1 : 0 };
+
+    if (cell.t === 's') {
+      let s = String(cell.v);
+      const persian = hasPersianDigits(s);
+      s = normalizeDigits(s).trim();
+      // Strip thousands separators: comma, Arabic thousands separator, spaces, NBSP
+      s = s.replace(/[\u066C,\s\u00A0\u2009\u202F]/g, '');
+      // Arabic decimal separator
+      s = s.replace(/\u066B/g, '.');
+
+      if (s === '') return { empty: true, value: null };
+
+      if (/^[+-]?(\d+(\.\d+)?|\.\d+)([eE][+-]?\d+)?$/.test(s)) {
+        const n = Number(s);
+        if (!isFinite(n)) return { error: 'Number out of range', value: null, rawText: rawText };
+        return { value: n, warning: persian ? 'Persian/Arabic digits normalized to ASCII' : null };
+      }
+
+      return { error: 'Not a valid number', value: null, rawText: rawText };
+    }
+
+    if (cell.t === 'e') {
+      return { error: 'Excel error value: ' + (EXCEL_ERRORS[cell.v] || ('0x' + cell.v.toString(16))), value: null, rawText: rawText };
+    }
+
+    return { error: 'Unsupported cell type for a numeric column', value: null, rawText: rawText };
+  }
+
+  function convertToInteger(cell, rawText) {
+    const res = convertToNumber(cell, rawText);
+    if (res.empty || res.error) return res;
+    if (!Number.isInteger(res.value)) {
+      return {
+        value: res.value,
+        warning: 'Value is not an integer (' + res.value + '); kept as a number'
+      };
+    }
+    return res;
+  }
+
+  function convertToDate(cell, rawText, date1904) {
+    if (cell.t === 'n') {
+      if (!isFinite(cell.v)) return { error: 'Non-finite date serial', value: null, rawText: rawText };
+      if (!isDateFormatCode(cell.z) && (cell.v <= 0 || cell.v > 2958466)) {
+        return { error: 'Numeric value is out of range for an Excel date serial', value: null, rawText: rawText };
+      }
+      const iso = serialToISO(cell.v, date1904);
+      if (!iso) return { error: 'Excel serial date could not be resolved', value: null, rawText: rawText };
+      const warn = (!date1904 && cell.v < 61) ? 'Date falls before 1900-03-01; Excel 1900 leap-year quirk applied' : null;
+      return { value: iso, warning: warn };
+    }
+
+    if (cell.t === 'd' && cell.v instanceof Date) {
+      const d = cell.v;
+      if (isNaN(d.getTime())) return { error: 'Invalid Date object', value: null, rawText: rawText };
+      return { value: pad4(d.getUTCFullYear()) + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) };
+    }
+
+    if (cell.t === 's') {
+      const parts = parseDateString(cell.v);
+      if (!parts) {
+        return { error: 'Unrecognized date format', value: null, rawText: rawText };
+      }
+      if (parts.ambiguous) {
+        return {
+          error: 'Ambiguous date (day/month order cannot be determined)',
+          value: null,
+          rawText: rawText
+        };
+      }
+      const iso = buildISODate(parts);
+      if (!iso) {
+        return { error: 'Invalid calendar date', value: null, rawText: rawText };
+      }
+      return { value: iso };
+    }
+
+    if (cell.t === 'b') {
+      return { error: 'Boolean value cannot be converted to a date', value: null, rawText: rawText };
+    }
+
+    if (cell.t === 'e') {
+      return { error: 'Excel error value: ' + (EXCEL_ERRORS[cell.v] || ('0x' + cell.v.toString(16))), value: null, rawText: rawText };
+    }
+
+    return { error: 'Unsupported cell type for a date column', value: null, rawText: rawText };
+  }
+
+  function convertToBoolean(cell, rawText) {
+    if (cell.t === 'b') return { value: !!cell.v };
+    if (cell.t === 'n') {
+      if (cell.v === 1) return { value: true };
+      if (cell.v === 0) return { value: false };
+      return { error: 'Numeric value ' + cell.v + ' is not 0 or 1', value: null, rawText: rawText };
+    }
+    if (cell.t === 's') {
+      const s = String(cell.v).trim().toLowerCase();
+      if (s === 'true' || s === 'yes' || s === 'y' || s === '1') return { value: true };
+      if (s === 'false' || s === 'no' || s === 'n' || s === '0') return { value: false };
+      return { error: 'Unrecognized boolean value', value: null, rawText: rawText };
+    }
+    return { error: 'Unsupported cell type for a boolean column', value: null, rawText: rawText };
+  }
+
+  function convertCell(cell, type, date1904) {
+    const rawText = cellText(cell);
+
+    if (cellIsEmpty(cell)) {
+      // An Excel error code cell is not "empty" — it must be reported.
+      if (cell && cell.t === 'e') {
+        return {
+          error: 'Excel error value: ' + (EXCEL_ERRORS[cell.v] || ('0x' + Number(cell.v).toString(16))),
+          value: null,
+          rawText: rawText
+        };
+      }
+      return { empty: true, value: null };
+    }
+
+    if (cell.t === 'e' && type !== 'string') {
+      return {
+        error: 'Excel error value: ' + (EXCEL_ERRORS[cell.v] || ('0x' + Number(cell.v).toString(16))),
+        value: null,
+        rawText: rawText
+      };
+    }
+
+    switch (type) {
+      case 'string':  return convertToString(cell, rawText);
+      case 'number':  return convertToNumber(cell, rawText);
+      case 'integer': return convertToInteger(cell, rawText);
+      case 'date':    return convertToDate(cell, rawText, date1904);
+      case 'boolean': return convertToBoolean(cell, rawText);
+      default:        return convertToString(cell, rawText);
+    }
+  }
+
+  /* ======================================================================
+     COLUMN TYPE AUTO-DETECTION
+     ====================================================================== */
+  function detectColumnType(relIndex, headerRowCount) {
+    const range = state.range;
+    const start = range.s.r + headerRowCount;
+    const end = Math.min(range.e.r, start + 800);
+
+    let nNum = 0, nDate = 0, nBool = 0, nStr = 0, nOther = 0, n = 0;
+
+    for (let r = start; r <= end && n < 300; r++) {
+      const cell = getCell(state.ws, relIndex, r);
+      if (cellIsEmpty(cell)) continue;
+      n++;
+      if (cell.t === 'n') {
+        if (isDateFormatCode(cell.z)) nDate++; else nNum++;
+      } else if (cell.t === 'b') {
+        nBool++;
+      } else if (cell.t === 's') {
+        nStr++;
+      } else {
+        nOther++;
+      }
+    }
+
+    if (n === 0) return 'string';
+    if (nDate === n) return 'date';
+    if (nNum === n) return 'number';
+    if (nBool === n) return 'boolean';
+    // Mixed / ambiguous columns are never silently reinterpreted.
+    return 'string';
+  }
+
+  /* ======================================================================
+     FILE HANDLING
+     ====================================================================== */
+  el.browseBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    el.fileInput.click();
+  });
+
+  el.dropzone.addEventListener('click', function () { el.fileInput.click(); });
+
+  el.dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      el.fileInput.click();
+    }
+  });
+
+  el.fileInput.addEventListener('change', function (e) {
+    const f = e.target.files && e.target.files[0];
+    if (f) handleFile(f);
+    el.fileInput.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(function (evt) {
+    el.dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      el.dropzone.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function (evt) {
+    el.dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      el.dropzone.classList.remove('dragover');
+    });
+  });
+
+  el.dropzone.addEventListener('drop', function (e) {
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) handleFile(files[0]);
+  });
+
+  async function handleFile(file) {
+    if (!file) return;
+
+    const name = file.name || 'workbook';
+    if (!/\.(xlsx|xls|xlsm|xlsb)$/i.test(name)) {
+      toast('Unsupported file type. Please select an .xlsx or .xls file.', 'error');
+      return;
+    }
+
+    setStatus('Reading workbook…', true);
+    showProgress(true);
+    setProgress(5, 'Reading file…');
+    await sleep(30);
+
+    try {
+      const buf = await file.arrayBuffer();
+      setProgress(25, 'Parsing workbook…');
+      await sleep(10);
+
+      const wb = XLSX.read(new Uint8Array(buf), {
+        type: 'array',
+        cellDates: false,
+        cellNF: true,
+        cellText: true,
+        cellStyles: false,
+        cellHTML: false
+      });
+
+      if (!wb || !wb.SheetNames || !wb.SheetNames.length) {
+        throw new Error('The workbook contains no worksheets.');
+      }
+
+      state.fileName = name;
+      state.fileSize = file.size;
+      state.workbook = wb;
+      state.sheetNames = wb.SheetNames.slice();
+      state.date1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+
+      el.fileName.textContent = name;
+      el.fileMeta.textContent = formatBytes(file.size) + ' · ' +
+        state.sheetNames.length + ' worksheet' + (state.sheetNames.length === 1 ? '' : 's') +
+        ' · ' + (state.date1904 ? '1904 date system' : '1900 date system');
+      el.fileInfo.classList.remove('hidden');
+
+      // Populate the worksheet selector
+      el.sheetSelect.innerHTML = '';
+      state.sheetNames.forEach(function (sn) {
+        const opt = document.createElement('option');
+        opt.value = sn;
+        opt.textContent = sn;
+        el.sheetSelect.appendChild(opt);
+      });
+      el.sheetSelect.disabled = false;
+
+      // Default output filename
+      const base = name.replace(/\.[^.]+$/, '');
+      el.outputName.value = base + '_array.json';
+
+      setProgress(100, 'Workbook loaded');
+      await sleep(80);
+      showProgress(false);
+
+      selectSheet(state.sheetNames[0]);
+      toast('File loaded: ' + name, 'success');
+    } catch (err) {
+      console.error(err);
+      showProgress(false);
+      setStatus('Load failed');
+      toast('Could not read the file: ' + (err && err.message ? err.message : err), 'error');
+      el.fileInfo.classList.add('hidden');
+      el.sheetSelect.disabled = true;
+    }
+  }
+
+  el.sheetSelect.addEventListener('change', function () {
+    if (el.sheetSelect.value) selectSheet(el.sheetSelect.value);
+  });
+
+  function selectSheet(name) {
+    const ws = state.workbook.Sheets[name];
+    if (!ws || !ws['!ref']) {
+      toast('The selected worksheet is empty.', 'error');
+      return;
+    }
+
+    state.sheetName = name;
+    state.ws = ws;
+    state.range = XLSX.utils.decode_range(ws['!ref']);
+    state.colCount = state.range.e.c - state.range.s.c + 1;
+    state.rowCount = state.range.e.r - state.range.s.r + 1;
+    state.date1904 = !!(state.workbook.Workbook && state.workbook.Workbook.WBProps && state.workbook.Workbook.WBProps.date1904);
+
+    state.letters = [];
+    for (let i = 0; i < state.colCount; i++) {
+      state.letters.push(XLSX.utils.encode_col(state.range.s.c + i));
+    }
+
+    el.sheetInfo.textContent = formatNumber(state.rowCount) + ' rows × ' +
+      formatNumber(state.colCount) + ' columns';
+
+    el.includeHeaders.checked = false;
+    if (!el.headerRows.value || parseInt(el.headerRows.value, 10) < 0) el.headerRows.value = '1';
+
+    buildColumnConfig();
+    updateStructureWarning();
+    clearResult();
+    renderOriginalPreview();
+    renderConvertedPreview();
+    renderJsonPreview();
+
+    el.convertBtn.disabled = false;
+    setStatus('Ready · ' + name);
+  }
+
+  /* ======================================================================
+     COLUMN CONFIGURATION
+     ====================================================================== */
+  function getHeaderRowCount() {
+    let n = parseInt(el.headerRows.value, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    if (state.range) {
+      const max = state.rowCount;
+      if (n > max) n = max;
+    }
+    return n;
+  }
+
+  function buildColumnConfig() {
+    if (!state.range) { state.columns = []; renderColumnConfig(); return; }
+
+    const profile = el.profileSelect.value;
+    const headerRowCount = getHeaderRowCount();
+    const cols = [];
+
+    for (let i = 0; i < state.colCount; i++) {
+      const absCol = state.range.s.c + i;
+      let headerParts = [];
+
+      if (headerRowCount > 0) {
+        for (let hr = 0; hr < headerRowCount; hr++) {
+          const r = state.range.s.r + hr;
+          if (r > state.range.e.r) break;
+          const t = cellText(getCell(state.ws, i, r));
+          if (t) headerParts.push(t);
+        }
+      }
+
+      let header = headerParts.join(' / ');
+      if (!header) {
+        header = 'Column ' + XLSX.utils.encode_col(absCol);
+      }
+
+      let type = 'auto';
+      if (profile === 'sap') {
+        type = i < SAP_TYPES.length ? SAP_TYPES[i] : 'auto';
+      }
+
+      cols.push({
+        index: i,
+        letter: XLSX.utils.encode_col(absCol),
+        header: header,
+        schemaHeader: profile === 'sap' ? (SAP_HEADERS[i] || '') : '',
+        type: type
+      });
+    }
+
+    state.columns = cols;
+    renderColumnConfig();
+  }
+
+  function renderColumnConfig() {
+    el.colConfigBody.innerHTML = '';
+
+    if (!state.columns.length) {
+      el.colConfigWrap.classList.add('hidden');
+      return;
+    }
+
+    el.colConfigWrap.classList.remove('hidden');
+
+    const frag = document.createDocumentFragment();
+    const limit = Math.min(state.columns.length, MAX_COLUMN_CONFIG_UI);
+
+    for (let i = 0; i < limit; i++) {
+      const col = state.columns[i];
+
+      const tr = document.createElement('tr');
+
+      const tdLetter = document.createElement('td');
+      tdLetter.className = 'col-letter';
+      tdLetter.textContent = col.letter;
+
+      const tdHeader = document.createElement('td');
+      tdHeader.className = 'col-header';
+      tdHeader.setAttribute('dir', 'auto');
+      tdHeader.textContent = col.header;
+      if (col.schemaHeader && col.schemaHeader !== col.header) {
+        tdHeader.title = 'SAP schema: ' + col.schemaHeader;
+      }
+
+      const tdType = document.createElement('td');
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Data type for column ' + col.letter);
+      sel.dataset.colIndex = String(col.index);
+
+      const types = ['auto', 'string', 'number', 'integer', 'date', 'boolean'];
+      types.forEach(function (t) {
+        const o = document.createElement('option');
+        o.value = t;
+        o.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+        if (t === col.type) o.selected = true;
+        sel.appendChild(o);
+      });
+
+      sel.addEventListener('change', function () {
+        state.columns[col.index].type = sel.value;
+        markStale();
+      });
+
+      tdType.appendChild(sel);
+
+      tr.appendChild(tdLetter);
+      tr.appendChild(tdHeader);
+      tr.appendChild(tdType);
+      frag.appendChild(tr);
+    }
+
+    if (state.columns.length > MAX_COLUMN_CONFIG_UI) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 3;
+      td.style.textAlign = 'center';
+      td.style.color = 'var(--muted)';
+      td.textContent = '… ' + (state.columns.length - MAX_COLUMN_CONFIG_UI) + ' more columns (all converted)';
+      tr.appendChild(td);
+      frag.appendChild(tr);
+    }
+
+    el.colConfigBody.appendChild(frag);
+  }
+
+  function updateStructureWarning() {
+    const profile = el.profileSelect.value;
+    const n = state.colCount;
+    let msg = '';
+
+    if (profile === 'sap' && n > 0 && n !== 11) {
+      msg = '⚠️ This worksheet has ' + n + ' column' + (n === 1 ? '' : 's') +
+            ', but the SAP pricing schema expects exactly 11 columns (A–K). ' +
+            'Column mapping below has been pre-filled and is editable — review it before converting.';
+    }
+
+    el.structureWarning.textContent = msg;
+    el.structureWarning.classList.toggle('hidden', !msg);
+  }
+
+  el.profileSelect.addEventListener('change', function () {
+    const p = el.profileSelect.value;
+    el.profileHint.textContent = p === 'sap'
+      ? 'Fixed schema: material ID, description, UoM, six prices, two validity dates.'
+      : 'Column types are detected automatically and can be overridden per column.';
+    buildColumnConfig();
+    updateStructureWarning();
+    markStale();
+  });
+
+  el.headerRows.addEventListener('input', function () {
+    buildColumnConfig();
+    renderOriginalPreview();
+    markStale();
+  });
+
+  el.includeHeaders.addEventListener('change', markStale);
+  el.removeEmpty.addEventListener('change', markStale);
+  el.prettyPrint.addEventListener('change', markStale);
+  el.outputName.addEventListener('input', markStale);
+
+  /* ======================================================================
+     STALE / RESULT STATE
+     ====================================================================== */
+  function markStale() {
+    if (!state.result) return;
+    state.isStale = true;
+    el.staleBanner.classList.remove('hidden');
+    el.downloadBtn.disabled = true;
+    el.copyBtn.disabled = true;
+  }
+
+  function clearResult() {
+    state.result = null;
+    state.isStale = false;
+    el.staleBanner.classList.add('hidden');
+    el.downloadBtn.disabled = true;
+    el.copyBtn.disabled = true;
+    el.integrityBadge.textContent = 'Not validated';
+    el.integrityBadge.className = 'badge';
+
+    el.stSourceRows.textContent = '—';
+    el.stOutputRecords.textContent = '—';
+    el.stColumns.textContent = state.colCount ? formatNumber(state.colCount) : '—';
+    el.stEmptyCells.textContent = '—';
+    el.stInvalidCells.textContent = '—';
+    el.stDuplicates.textContent = '—';
+    el.stInvalidDates.textContent = '—';
+    el.stFileSize.textContent = '—';
+    el.stDuration.textContent = '—';
+    el.stSkipped.textContent = '—';
+
+    el.issuesBox.classList.add('hidden');
+    el.issuesBox.textContent = '';
+
+    el.errorCountBadge.textContent = '0';
+    el.errorCountBadge.className = 'badge';
+    el.errorTableWrap.innerHTML =
+      '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No conversion errors.</div>';
+
+    el.warnCountBadge.textContent = '0';
+    el.warnCountBadge.className = 'badge';
+    el.warnTableWrap.innerHTML =
+      '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No warnings.</div>';
+  }
+
+  /* ======================================================================
+     PREVIEW RENDERING
+     ====================================================================== */
+  function buildTable(container, headers, rows, options) {
+    options = options || {};
+    const scroll = document.createElement('div');
+    scroll.style.overflow = 'auto';
+
+    const table = document.createElement('table');
+    table.className = 'preview-table';
+
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+
+    const thNo = document.createElement('th');
+    thNo.className = 'rowno';
+    thNo.textContent = '#';
+    trh.appendChild(thNo);
+
+    headers.forEach(function (h) {
+      const th = document.createElement('th');
+      th.setAttribute('dir', 'auto');
+      th.textContent = h;
+      th.title = h;
+      trh.appendChild(th);
+    });
+
+    thead.appendChild(trh);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+
+    rows.forEach(function (row) {
+      const tr = document.createElement('tr');
+
+      const tdNo = document.createElement('td');
+      tdNo.className = 'rowno';
+      tdNo.textContent = String(row.rowNumber);
+      tr.appendChild(tdNo);
+
+      row.cells.forEach(function (cellValue, i) {
+        const td = document.createElement('td');
+        td.setAttribute('dir', 'auto');
+
+        if (cellValue === null || cellValue === undefined) {
+          td.className = 'nul';
+          td.textContent = 'null';
+        } else if (typeof cellValue === 'number') {
+          td.className = 'num';
+          td.textContent = numberToPlainString(cellValue);
+        } else if (typeof cellValue === 'boolean') {
+          td.textContent = cellValue ? 'true' : 'false';
+        } else {
+          const s = String(cellValue);
+          td.textContent = s;
+          td.title = s;
+          if (options.dateColumns && options.dateColumns.indexOf(i) !== -1) {
+            td.className = 'date';
+          }
+        }
+
+        if (row.invalid && row.invalid.has(i)) {
+          td.className = (td.className ? td.className + ' ' : '') + 'invalid';
+          td.title = 'Invalid value: ' + row.invalid.get(i);
+        }
+
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+
+    // Wrap in an inner container so the sticky header works with the outer scroll box
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(table);
+
+    container.innerHTML = '';
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.style.padding = '26px';
+      empty.style.textAlign = 'center';
+      empty.style.color = 'var(--muted)';
+      empty.style.fontSize = '13px';
+      empty.textContent = options.emptyMessage || 'No rows to display.';
+      container.appendChild(empty);
+      return;
+    }
+    container.appendChild(table);
+  }
+
+  function renderOriginalPreview() {
+    if (!state.ws || !state.range) {
+      el.originalTableWrap.innerHTML =
+        '<div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">No file loaded.</div>';
+      return;
+    }
+
+    const range = state.range;
+    const headerRowCount = getHeaderRowCount();
+    const colCount = state.colCount;
+
+    const headers = [];
+    for (let i = 0; i < colCount; i++) {
+      let label = '';
+      if (headerRowCount > 0) {
+        const parts = [];
+        for (let hr = 0; hr < headerRowCount; hr++) {
+          const r = range.s.r + hr;
+          if (r > range.e.r) break;
+          const t = cellText(getCell(state.ws, i, r));
+          if (t) parts.push(t);
+        }
+        label = parts.join(' / ');
+      }
+      if (!label) label = XLSX.utils.encode_col(range.s.c + i);
+      headers.push(label);
+    }
+
+    const startRow = range.s.r + headerRowCount;
+    const rows = [];
+    let count = 0;
+
+    for (let r = startRow; r <= range.e.r && count < PREVIEW_ROWS; r++) {
+      const cells = [];
+      let allEmpty = true;
+      for (let i = 0; i < colCount; i++) {
+        const cell = getCell(state.ws, i, r);
+        const isEmpty = cellIsEmpty(cell);
+        if (!isEmpty) allEmpty = false;
+        cells.push(isEmpty ? null : cellText(cell));
+      }
+      if (allEmpty && el.removeEmpty.checked) continue;
+      rows.push({ rowNumber: r + 1, cells: cells });
+      count++;
+    }
+
+    buildTable(el.originalTableWrap, headers, rows, {
+      emptyMessage: 'No data rows found in this worksheet.'
+    });
+  }
+
+  function renderConvertedPreview() {
+    if (!state.result) {
+      el.convertedTableWrap.innerHTML =
+        '<div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">Run a conversion to see converted values.</div>';
+      return;
+    }
+
+    const res = state.result;
+    const headers = state.columns.map(function (c) { return c.letter + ' · ' + c.header; });
+
+    const dateColumns = [];
+    state.columns.forEach(function (c, i) {
+      if (c.type === 'date') dateColumns.push(i);
+    });
+
+    const rows = [];
+    const limit = Math.min(PREVIEW_ROWS, res.records.length);
+
+    for (let i = 0; i < limit; i++) {
+      const rowNum = res.rowNumbers[i];
+      const invalid = new Map();
+      for (let c = 0; c < res.records[i].length; c++) {
+        const key = rowNum + ':' + c;
+        if (res.errorMap.has(key)) invalid.set(c, res.errorMap.get(key));
+      }
+      rows.push({
+        rowNumber: rowNum,
+        cells: res.records[i],
+        invalid: invalid
+      });
+    }
+
+    buildTable(el.convertedTableWrap, headers, rows, {
+      dateColumns: dateColumns,
+      emptyMessage: 'No records were produced.'
+    });
+  }
+
+  function renderJsonPreview() {
+    if (!state.result) {
+      el.jsonPreview.textContent = 'Run a conversion to see the JSON preview.';
+      return;
+    }
+    const sample = state.result.records.slice(0, PREVIEW_ROWS);
+    el.jsonPreview.textContent = JSON.stringify(sample, null, 2) +
+      (state.result.records.length > PREVIEW_ROWS
+        ? '\n\n… ' + formatNumber(state.result.records.length - PREVIEW_ROWS) + ' more records in the output file'
+        : '');
+  }
+
+  /* ======================================================================
+     PREVIEW TABS
+     ====================================================================== */
+  const tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  const tabPanels = {
+    original: $('panel-original'),
+    converted: $('panel-converted'),
+    json: $('panel-json')
+  };
+
+  function setPreviewTab(tab) {
+    state.previewTab = tab;
+    tabButtons.forEach(function (b) {
+      const active = b.dataset.tab === tab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    Object.keys(tabPanels).forEach(function (k) {
+      tabPanels[k].classList.toggle('hidden', k !== tab);
+    });
+  }
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { setPreviewTab(btn.dataset.tab); });
+  });
+
+  /* ======================================================================
+     CONVERSION
+     ====================================================================== */
+  el.convertBtn.addEventListener('click', runConversion);
+
+  async function runConversion() {
+    if (!state.ws || !state.range) {
+      toast('Please load an Excel file first.', 'error');
+      return;
+    }
+    if (state.isConverting) return;
+
+    state.isConverting = true;
+    el.convertBtn.disabled = true;
+    el.downloadBtn.disabled = true;
+    el.copyBtn.disabled = true;
+    el.staleBanner.classList.add('hidden');
+    state.isStale = false;
+
+    showProgress(true);
+    setProgress(0, 'Preparing conversion…');
+    setStatus('Converting…', true);
+    await sleep(20);
+
+    const startedAt = performance.now();
+
+    try {
+      const range = state.range;
+      const ws = state.ws;
+      const colCount = state.colCount;
+      const headerRowCount = Math.min(getHeaderRowCount(), state.rowCount);
+      const includeHeaders = el.includeHeaders.checked;
+      const removeEmpty = el.removeEmpty.checked;
+      const date1904 = state.date1904;
+      const profile = el.profileSelect.value;
+
+      // Resolve column types (auto → detected) once for the whole column
+      const types = state.columns.map(function (c) {
+        return c.type === 'auto' ? detectColumnType(c.index, headerRowCount) : c.type;
+      });
+
+      const firstDataRow = range.s.r + headerRowCount;
+      const lastRow = range.e.r;
+      const totalDataRows = Math.max(0, lastRow - firstDataRow + 1);
+
+      const records = [];
+      const rowNumbers = [];
+      const errors = [];
+      const warnings = [];
+      const errorMap = new Map();
+      const seen = new Set();
+
+      let errorCount = 0;
+      let warningCount = 0;
+      let emptyCells = 0;
+      let invalidCells = 0;
+      let invalidDates = 0;
+      let duplicateCount = 0;
+      let skippedEmptyRows = 0;
+      let stringMismatch = 0;
+
+      // ---- optional header rows in the output ----
+      if (includeHeaders && headerRowCount > 0) {
+        for (let r = range.s.r; r < firstDataRow; r++) {
+          const rec = new Array(colCount);
+          for (let i = 0; i < colCount; i++) {
+            const cell = getCell(ws, i, r);
+            rec[i] = cellIsEmpty(cell) ? null : cellText(cell);
+          }
+          records.push(rec);
+          rowNumbers.push(r + 1);
+        }
+      }
+
+      // ---- main data loop, processed in chunks so the UI stays responsive ----
+      for (let chunkStart = firstDataRow; chunkStart <= lastRow; chunkStart += CHUNK_SIZE) {
+        const chunkEnd = Math.min(lastRow, chunkStart + CHUNK_SIZE - 1);
+
+        for (let r = chunkStart; r <= chunkEnd; r++) {
+          const cells = new Array(colCount);
+          let allEmpty = true;
+
+          for (let i = 0; i < colCount; i++) {
+            const cell = getCell(ws, i, r);
+            cells[i] = cell;
+            if (!cellIsEmpty(cell)) allEmpty = false;
+          }
+
+          if (allEmpty && removeEmpty) {
+            skippedEmptyRows++;
+            continue;
+          }
+
+          const rec = new Array(colCount);
+
+          for (let i = 0; i < colCount; i++) {
+            const cell = cells[i];
+            const type = types[i];
+            const res = convertCell(cell, type, date1904);
+
+            if (res.empty) {
+              rec[i] = null;
+              emptyCells++;
+            } else if (res.error) {
+              invalidCells++;
+              if (type === 'date') invalidDates++;
+              rec[i] = null;
+              errorCount++;
+
+              const key = (r + 1) + ':' + i;
+              if (!errorMap.has(key)) errorMap.set(key, res.error);
+
+              if (errors.length < MAX_ISSUES) {
+                errors.push({
+                  row: r + 1,
+                  col: state.letters[i],
+                  colIndex: i,
+                  header: state.columns[i].header,
+                  value: res.rawText,
+                  reason: res.error
+                });
+              }
+            } else {
+              rec[i] = res.value;
+
+              // Integrity: Persian / Unicode text must survive untouched.
+              if (type === 'string' && cell && cell.t === 's' && rec[i] !== cell.v) {
+                stringMismatch++;
+              }
+
+              if (res.warning) {
+                warningCount++;
+                if (warnings.length < MAX_ISSUES) {
+                  warnings.push({
+                    row: r + 1,
+                    col: state.letters[i],
+                    value: res.rawText,
+                    reason: res.warning
+                  });
+                }
+              }
+            }
+          }
+
+          // ---- SAP cross-field validation: Valid From must not exceed Valid To ----
+          if (profile === 'sap' && colCount >= 11) {
+            const from = rec[9];
+            const to = rec[10];
+            if (typeof from === 'string' && typeof to === 'string' &&
+                /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) &&
+                from > to) {
+              warningCount++;
+              if (warnings.length < MAX_ISSUES) {
+                warnings.push({
+                  row: r + 1,
+                  col: state.letters[9] + '/' + state.letters[10],
+                  value: from + ' → ' + to,
+                  reason: 'Validity start date is after the validity end date'
+                });
+              }
+            }
+          }
+
+          records.push(rec);
+          rowNumbers.push(r + 1);
+
+          // Duplicate detection — reported only, never removed.
+          const key = JSON.stringify(rec);
+          if (seen.has(key)) duplicateCount++;
+          else seen.add(key);
+        }
+
+        const done = chunkEnd - firstDataRow + 1;
+        const pct = totalDataRows > 0 ? (done / totalDataRows) * 100 : 100;
+        setProgress(pct, 'Converting row ' + formatNumber(Math.min(chunkEnd + 1, lastRow + 1)) + ' of ' + formatNumber(lastRow + 1) + '…');
+        await sleep(0);
+      }
+
+      // ---- serialization ----
+      setProgress(100, 'Serializing JSON…');
+      await sleep(0);
+
+      const pretty = el.prettyPrint.checked;
+      const jsonText = pretty ? JSON.stringify(records, null, 2) : JSON.stringify(records);
+
+      // ---- integrity validation of the produced JSON ----
+      const issues = [];
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(jsonText);
+      } catch (e) {
+        issues.push('Output is not valid JSON: ' + e.message);
+      }
+
+      if (parsed !== null) {
+        if (!Array.isArray(parsed)) {
+          issues.push('Output root is not an array.');
+        } else {
+          if (parsed.length !== records.length) {
+            issues.push('Record count mismatch: ' + parsed.length + ' parsed vs ' + records.length + ' produced.');
+          }
+
+          for (let i = 0; i < parsed.length; i++) {
+            if (!Array.isArray(parsed[i])) {
+              issues.push('Record ' + (i + 1) + ' is not an array.');
+              break;
+            }
+            if (parsed[i].length !== colCount) {
+              issues.push('Record ' + (i + 1) + ' has ' + parsed[i].length + ' columns; expected ' + colCount + '.');
+              break;
+            }
+          }
+
+          // Material ID must remain a string in the SAP profile.
+          if (profile === 'sap' && parsed.length) {
+            for (let i = 0; i < parsed.length; i++) {
+              const v = parsed[i][0];
+              if (v !== null && typeof v !== 'string') {
+                issues.push('Record ' + (i + 1) + ': Material ID is not a string.');
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (stringMismatch > 0) {
+        issues.push(stringMismatch + ' text cell(s) differed from the source value after conversion.');
+      }
+
+      const sizeBytes = new Blob([jsonText], { type: 'application/json;charset=utf-8' }).size;
+      const durationMs = performance.now() - startedAt;
+
+      state.result = {
+        records: records,
+        rowNumbers: rowNumbers,
+        errors: errors,
+        warnings: warnings,
+        errorMap: errorMap,
+        jsonText: jsonText,
+        issues: issues,
+        stats: {
+          sourceRows: totalDataRows,
+          outputRecords: records.length,
+          columns: colCount,
+          emptyCells: emptyCells,
+          invalidCells: invalidCells,
+          duplicateRecords: duplicateCount,
+          invalidDates: invalidDates,
+          skippedRows: skippedEmptyRows,
+          errorCount: errorCount,
+          warningCount: warningCount,
+          sizeBytes: sizeBytes,
+          durationMs: durationMs
+        }
+      };
+
+      renderSummary();
+      renderConvertedPreview();
+      renderJsonPreview();
+
+      const canExport = issues.length === 0 || true; // issues are surfaced, export stays available but flagged
+      el.downloadBtn.disabled = !canExport;
+      el.copyBtn.disabled = !canExport;
+
+      setProgress(100, 'Done in ' + Math.round(durationMs) + ' ms');
+      setStatus('Conversion complete');
+      toast('Converted ' + formatNumber(records.length) + ' records in ' + Math.round(durationMs) + ' ms', 'success');
+
+      if (errors.length) {
+        setPreviewTab('converted');
+      }
+    } catch (err) {
+      console.error(err);
+      toast('Conversion failed: ' + (err && err.message ? err.message : err), 'error');
+      setStatus('Conversion failed');
+    } finally {
+      state.isConverting = false;
+      el.convertBtn.disabled = false;
+      showProgress(false);
+      el.statusDot.classList.remove('busy');
+    }
+  }
+
+  /* ======================================================================
+     SUMMARY RENDERING
+     ====================================================================== */
+  function renderSummary() {
+    const res = state.result;
+    if (!res) return;
+    const s = res.stats;
+
+    el.stSourceRows.textContent = formatNumber(s.sourceRows);
+    el.stOutputRecords.textContent = formatNumber(s.outputRecords);
+    el.stColumns.textContent = formatNumber(s.columns);
+    el.stEmptyCells.textContent = formatNumber(s.emptyCells);
+    el.stInvalidCells.textContent = formatNumber(s.invalidCells);
+    el.stDuplicates.textContent = formatNumber(s.duplicateRecords);
+    el.stInvalidDates.textContent = formatNumber(s.invalidDates);
+    el.stFileSize.textContent = formatBytes(s.sizeBytes);
+    el.stDuration.textContent = Math.round(s.durationMs) + ' ms';
+    el.stSkipped.textContent = formatNumber(s.skippedRows);
+
+    // Colour the risky metrics
+    toggleStatWarn('stInvalidCells', s.invalidCells > 0);
+    toggleStatWarn('stInvalidDates', s.invalidDates > 0);
+    toggleStatWarn('stDuplicates', s.duplicateRecords > 0);
+
+    // Integrity badge
+    if (res.issues.length === 0) {
+      el.integrityBadge.textContent = '✓ Output validated';
+      el.integrityBadge.className = 'badge good';
+    } else {
+      el.integrityBadge.textContent = '⚠ ' + res.issues.length + ' integrity issue(s)';
+      el.integrityBadge.className = 'badge bad';
+    }
+
+    // Issues banner
+    if (res.issues.length) {
+      el.issuesBox.className = 'banner error';
+      el.issuesBox.textContent = res.issues.join(' · ');
+    } else {
+      el.issuesBox.classList.add('hidden');
+      el.issuesBox.textContent = '';
+    }
+
+    // Errors table
+    el.errorCountBadge.textContent = formatNumber(s.errorCount);
+    el.errorCountBadge.className = 'badge' + (s.errorCount > 0 ? ' bad' : '');
+
+    if (res.errors.length === 0) {
+      el.errorTableWrap.innerHTML =
+        '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No conversion errors.</div>';
+    } else {
+      renderIssueTable(el.errorTableWrap, res.errors, s.errorCount);
+    }
+
+    // Warnings table
+    el.warnCountBadge.textContent = formatNumber(s.warningCount);
+    el.warnCountBadge.className = 'badge' + (s.warningCount > 0 ? ' warn' : '');
+
+    if (res.warnings.length === 0) {
+      el.warnTableWrap.innerHTML =
+        '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">No warnings.</div>';
+    } else {
+      renderIssueTable(el.warnTableWrap, res.warnings, s.warningCount);
+    }
+  }
+
+  function toggleStatWarn(id, on) {
+    const node = $(id);
+    if (!node) return;
+    const card = node.closest('.stat');
+    if (card) card.classList.toggle('bad', !!on);
+  }
+
+  function renderIssueTable(container, rows, totalCount) {
+    const table = document.createElement('table');
+    table.className = 'preview-table';
+
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+    ['Row', 'Column', 'Original value', 'Reason'].forEach(function (h) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    rows.forEach(function (item) {
+      const tr = document.createElement('tr');
+
+      const tdRow = document.createElement('td');
+      tdRow.className = 'num';
+      tdRow.textContent = String(item.row);
+      tr.appendChild(tdRow);
+
+      const tdCol = document.createElement('td');
+      tdCol.className = 'mono';
+      tdCol.textContent = item.col + (item.header ? ' · ' + item.header : '');
+      tr.appendChild(tdCol);
+
+      const tdVal = document.createElement('td');
+      tdVal.setAttribute('dir', 'auto');
+      tdVal.textContent = item.value === '' ? '(empty)' : String(item.value);
+      tdVal.title = String(item.value);
+      tr.appendChild(tdVal);
+
+      const tdReason = document.createElement('td');
+      tdReason.setAttribute('dir', 'auto');
+      tdReason.textContent = item.reason;
+      tr.appendChild(tdReason);
+
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    container.innerHTML = '';
+    container.appendChild(table);
+
+    if (totalCount > rows.length) {
+      const more = document.createElement('div');
+      more.style.padding = '10px';
+      more.style.textAlign = 'center';
+      more.style.fontSize = '12px';
+      more.style.color = 'var(--muted)';
+      more.textContent = 'Showing the first ' + rows.length + ' of ' + formatNumber(totalCount) + ' entries.';
+      container.appendChild(more);
+    }
+  }
+
+  /* ======================================================================
+     DOWNLOAD / COPY
+     ====================================================================== */
+  el.downloadBtn.addEventListener('click', function () {
+    if (!state.result) {
+      toast('Run a conversion first.', 'error');
+      return;
+    }
+
+    const filename = (el.outputName.value || '').trim() ||
+      ((state.fileName || 'output').replace(/\.[^.]+$/, '') + '_array.json');
+
+    const blob = new Blob([state.result.jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+
+    toast('Downloaded ' + filename + ' (' + formatBytes(blob.size) + ')', 'success');
+  });
+
+  el.copyBtn.addEventListener('click', async function () {
+    if (!state.result) {
+      toast('Run a conversion first.', 'error');
+      return;
+    }
+
+    const text = state.result.jsonText;
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      toast('JSON copied to clipboard', 'success');
+    } catch (err) {
+      toast('Could not copy to clipboard: ' + (err && err.message ? err.message : err), 'error');
+    }
+  });
+
+  /* ======================================================================
+     RESET
+     ====================================================================== */
+  el.resetBtn.addEventListener('click', function () {
+    if (state.isConverting) {
+      toast('Please wait for the current conversion to finish.', 'error');
+      return;
+    }
+
+    state.fileName = '';
+    state.fileSize = 0;
+    state.workbook = null;
+    state.sheetNames = [];
+    state.sheetName = '';
+    state.ws = null;
+    state.range = null;
+    state.colCount = 0;
+    state.rowCount = 0;
+    state.date1904 = false;
+    state.letters = [];
+    state.columns = [];
+
+    el.fileInfo.classList.add('hidden');
+    el.fileName.textContent = '—';
+    el.fileMeta.textContent = '—';
+    el.sheetSelect.innerHTML = '';
+    el.sheetSelect.disabled = true;
+    el.sheetInfo.textContent = '';
+    el.outputName.value = '';
+    el.headerRows.value = '1';
+    el.includeHeaders.checked = false;
+    el.removeEmpty.checked = true;
+    el.prettyPrint.checked = true;
+    el.profileSelect.value = 'sap';
+
+    el.colConfigBody.innerHTML = '';
+    el.colConfigWrap.classList.add('hidden');
+    el.structureWarning.classList.add('hidden');
+    el.structureWarning.textContent = '';
+
+    el.originalTableWrap.innerHTML =
+      '<div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">No file loaded.</div>';
+    el.convertedTableWrap.innerHTML =
+      '<div style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">Run a conversion to see converted values.</div>';
+    el.jsonPreview.textContent = 'Run a conversion to see the JSON preview.';
+
+    el.convertBtn.disabled = true;
+    el.stColumns.textContent = '—';
+
+    clearResult();
+    showProgress(false);
+    setPreviewTab('original');
+    setStatus('Ready');
+    toast('Application reset');
+  });
+
+  /* ======================================================================
+     GLOBAL KEYBOARD SHORTCUTS
+     ====================================================================== */
+  document.addEventListener('keydown', function (e) {
+    // Ctrl/Cmd + Enter → convert
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (!el.convertBtn.disabled) {
+        e.preventDefault();
+        el.convertBtn.click();
+      }
+    }
+  });
+
+  /* ======================================================================
+     INIT
+     ====================================================================== */
+  if (!window.XLSX) {
+    setStatus('SheetJS failed to load');
+    toast('SheetJS could not be loaded from the CDN. Check your connection and reload.', 'error');
+    el.dropzone.style.pointerEvents = 'none';
+    el.dropzone.style.opacity = '0.5';
+  } else {
+    setStatus('Ready');
+  }
+
+  setPreviewTab('original');
+  clearResult();
+
+})();
+</script>
+</body>
+</html>
